@@ -122,7 +122,7 @@ GEM
       logger
     sequel (5.108.0)
       bigdecimal
-    sequel_pg (1.20.0)
+    sequel_pg (1.21.0)
       pg (>= 0.18.0, != 1.2.0)
       sequel (>= 4.38.0)
     sinatra (4.2.1)
@@ -259,7 +259,7 @@ CHECKSUMS
   selma (0.5.0-x86_64-linux) sha256=12c00dc7dbe142eda730b2b6c38c3430902c3c88a192dfab5305313d1d79c85b
   sentry-ruby (7.3.0) sha256=b097f082e6609c778ca3ac28fa61ce38af998040e042660ff7196fcdcad9f1a4
   sequel (5.108.0) sha256=ae5996d1196775427916a2fa36e02f99762ead9affb8ea9b1aec2c0b16bdb3a3
-  sequel_pg (1.20.0) sha256=230a8094cf4cb07754a928fa3a3fe1c34794a81001c978c6c51d5bd5acbd33a2
+  sequel_pg (1.21.0) sha256=b824aa94478011134ea9c073882e4bb306b81185f1413bc3ccfe2b9dfc735b1e
   sinatra (4.2.1) sha256=b7aeb9b11d046b552972ade834f1f9be98b185fa8444480688e3627625377080
   sinatra-contrib (4.2.1) sha256=10d091c944d268aa910c618ea40a3c3ebe0533e6e32990d84af92235a3d26b4a
   spinels-rack-ssl-enforcer (1.0.0) sha256=1d6b155a847a97622155f7d459d3145f9a50aedcd6b2b5cd87c469566e36244c
