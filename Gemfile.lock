@@ -110,12 +110,12 @@ GEM
     ruby-progressbar (1.13.0)
     samovar (2.5.1)
       console (~> 1.0)
-    selma (0.5.0)
+    selma (0.5.4)
       rb_sys (~> 0.9)
-    selma (0.5.0-aarch64-linux)
-    selma (0.5.0-arm64-darwin)
-    selma (0.5.0-x86_64-darwin)
-    selma (0.5.0-x86_64-linux)
+    selma (0.5.4-aarch64-linux)
+    selma (0.5.4-arm64-darwin)
+    selma (0.5.4-x86_64-darwin)
+    selma (0.5.4-x86_64-linux)
     sentry-ruby (7.3.0)
       bigdecimal
       concurrent-ruby (~> 1.0, >= 1.0.2)
@@ -252,11 +252,11 @@ CHECKSUMS
   rubocop-ast (1.54.0) sha256=11f7cadec54e593e905b1bb78f2b28bdd4b8e13b34cb82fe49c876e3dd5008c1
   ruby-progressbar (1.13.0) sha256=80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33
   samovar (2.5.1) sha256=8a9fc41eb8868084f0321eb41678c485cfbc7d282fb306c0be67c3284b1d2394
-  selma (0.5.0) sha256=689b3378c8c1ecff3f9d8c2c316f4afe4376f804cab1538e3d48b658d97df3cc
-  selma (0.5.0-aarch64-linux) sha256=991e9f1a49d401973995e1a181d752b3d03f22bc5d89bf2b205167ad0b87330c
-  selma (0.5.0-arm64-darwin) sha256=18ad9fa862a80f8ae3bdb19cb05a54456ba51d9cdb398dac0ba8a5b061d7ab79
-  selma (0.5.0-x86_64-darwin) sha256=c98d8b2b629d8aefdae40f6ede063cfae2014d4ecb43d2429a8302c1b73a3b5e
-  selma (0.5.0-x86_64-linux) sha256=12c00dc7dbe142eda730b2b6c38c3430902c3c88a192dfab5305313d1d79c85b
+  selma (0.5.4) sha256=6ebb74cff752d332bff469ab5ae1de70a7ab2bb06d7c46255814ab50b15a58c2
+  selma (0.5.4-aarch64-linux) sha256=2fc7aff290bfab69cd4967673807b91bece062184d69898beefc21cb96392c6c
+  selma (0.5.4-arm64-darwin) sha256=31f4fd93e69f25d11905f5e1edf76f0826e7880c5e9f0b50da65bec9148eb001
+  selma (0.5.4-x86_64-darwin) sha256=9b20b8e1db9deb79e4094e2f919742f689493a3e89ef75b9ad3d7e981dab1cbe
+  selma (0.5.4-x86_64-linux) sha256=e77c02976013a88b1d79a28e1496fd548ef254d077e807b7aba343e936e6f195
   sentry-ruby (7.3.0) sha256=b097f082e6609c778ca3ac28fa61ce38af998040e042660ff7196fcdcad9f1a4
   sequel (5.108.0) sha256=ae5996d1196775427916a2fa36e02f99762ead9affb8ea9b1aec2c0b16bdb3a3
   sequel_pg (1.21.0) sha256=b824aa94478011134ea9c073882e4bb306b81185f1413bc3ccfe2b9dfc735b1e
