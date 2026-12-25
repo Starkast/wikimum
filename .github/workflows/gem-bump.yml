@@ -30,7 +30,7 @@ jobs:
   bump:
     runs-on: ubuntu-latest
     steps:
-      - uses: dentarg/bump@main
+      - uses: dentarg/bump@8a54bf51edacb3a64cc84c556e2b74a3f0879d07 # main snapshot
         with:
           gem_name: ${{ inputs.gem_name }}
           update_type: ${{ inputs.update_type }}
