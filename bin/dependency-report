@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+require "cgi"
+require "json"
+require "open3"
+
+def api(*args)
+  output, status = Open3.capture2("gh", "api", *args)
+  abort "GitHub API request failed" unless status.success?
+  JSON.parse(output)
+end
+
+def section(name, lines)
+  content = lines.empty? ? "Up to date." : "<pre>#{CGI.escapeHTML(lines.join("\n"))}</pre>"
+  "## #{name}\n\n#{content}"
+end
+
+gems = File.readlines(ARGV.fetch(0), chomp: true).reject(&:empty?)
+abort "Unexpected Bundler output" unless gems.all? { |line| line.match?(/\A\S+ \(newest .+, installed .+\)\z/) }
+
+actions = JSON.parse(File.read(ARGV.fetch(1))).map do |finding|
+  "#{finding.fetch('filepath').delete_prefix(Dir.pwd + '/')}:#{finding.fetch('line')}  #{finding.fetch('message')}"
+end.sort
+
+marker = "<!-- wikimum-dependency-report -->"
+endpoint = "repos/#{ENV.fetch('GITHUB_REPOSITORY')}/issues"
+pages = api("--paginate", "--slurp", "#{endpoint}?state=all&creator=github-actions%5Bbot%5D&per_page=100")
+issue = pages.flatten.find do |item|
+  !item.key?("pull_request") && item["body"].to_s.start_with?(marker)
+end
+
+if gems.empty? && actions.empty?
+  exit unless issue && issue["state"] == "open"
+
+  body = "#{marker}\nBoth checks passed with no outstanding updates."
+  state = "closed"
+else
+  body = [marker, section("Ruby gems", gems), section("GitHub Actions", actions)].join("\n\n")
+  state = "open"
+end
+
+if issue
+  exit if issue["body"] == body && issue["state"] == state
+
+  result = api("--method", "PATCH", "#{endpoint}/#{issue.fetch('number')}", "-f", "body=#{body}", "-f", "state=#{state}")
+else
+  result = api("--method", "POST", endpoint, "-f", "title=Dependency updates", "-f", "body=#{body}")
+end
+puts result.fetch("html_url")
