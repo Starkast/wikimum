@@ -1,0 +1,59 @@
+name: Dependency report
+
+on:
+  schedule:
+    - cron: '30 4 * * *'
+      timezone: Europe/Stockholm
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: dependency-report
+
+jobs:
+  report:
+    permissions:
+      contents: read
+      issues: write
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+
+      - name: Check gems
+        env:
+          BUNDLE_FROZEN: 'false'
+          BUNDLE_DEPLOYMENT: 'false'
+        run: |
+          # Bundler exits 1 both for outdated gems and for some errors.
+          status=0
+          bundle outdated --parseable > "$RUNNER_TEMP/gems.txt" || status=$?
+          case "$status" in
+            0) ;;
+            1) grep -qE '^[^ ]+ \(newest .+, installed .+\)$' "$RUNNER_TEMP/gems.txt" ;;
+            *) exit "$status" ;;
+          esac
+
+      - name: Install Arbitre
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_amd64.tar.gz -o arbitre.tar.gz
+          echo "158fc62366da34cf3461e2b606ca64026c62bbc1c85b2e4b97d31a64ed9a13e9  arbitre.tar.gz" | sha256sum --check
+          tar -xzf arbitre.tar.gz arbitre
+
+      - name: Check pinned actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/arbitre" update --freeze --online=strict --format json .github/workflows/*.yml > "$RUNNER_TEMP/actions.json"
+
+      - name: Publish dependency report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ruby bin/dependency-report "$RUNNER_TEMP/gems.txt" "$RUNNER_TEMP/actions.json"
