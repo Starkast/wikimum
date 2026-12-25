@@ -94,16 +94,19 @@ Manually:
 
 ## Deployment
 
-### Updating dependencies
+### Dependency updates
 
-The `Gem Bump` workflow in combination with [the `gem-bump` GitHub CLI extension](https://github.com/dentarg/gh-gem-bump) can be used:
+[Dependency report](.github/workflows/dependency-report.yml) runs daily at
+04:30 Stockholm time. You can also run it from the Actions tab on `main`.
 
-```shell
-gh extension install dentarg/gh-gem-bump
+It runs `bundle outdated --parseable` and `arbitre update --freeze` and
+lists findings in one **Dependency updates** issue. It closes the issue
+when both checks are clean and reopens it when updates return. A failed
+scan leaves the previous report intact.
 
-gh gem-bump sequel 5.99.0
-gh gem-bump --merge 860
-```
+The report only checks for updates. When updating gems, commit the matching
+archives in `vendor/cache` with the lockfile. Keep GitHub Actions pinned to
+full commit SHAs with the release tag in a comment.
 
 ### Production
 
