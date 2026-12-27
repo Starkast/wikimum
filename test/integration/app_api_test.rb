@@ -27,7 +27,7 @@ class AppApiTest < Minitest::Test
     @owner.destroy
   end
 
-  def write(body, path: "/api/pages/#{@page.id}")
+  def write(body, path: "/.api/pages/#{@page.id}")
     put path, body, "CONTENT_TYPE" => "text/markdown"
   end
 
@@ -37,7 +37,7 @@ class AppApiTest < Minitest::Test
 
   def enroll
     bearer @enrollment_token
-    post "/api/enroll"
+    post "/.api/enroll"
     @secret = JSON.parse(last_response.body).fetch("secret")
     bearer @secret
   end
@@ -47,7 +47,7 @@ class AppApiTest < Minitest::Test
     assert_match(/\Awm_bot_#{@credential.id}_\h{64}\z/, @secret)
 
     bearer @enrollment_token
-    post "/api/enroll"
+    post "/.api/enroll"
     assert_equal 401, last_response.status
   end
 
@@ -55,7 +55,7 @@ class AppApiTest < Minitest::Test
     @credential.update(enrollment_expires_on: Time.now - 1)
     bearer @enrollment_token
 
-    post "/api/enroll"
+    post "/.api/enroll"
 
     assert_equal 401, last_response.status
   end
@@ -63,12 +63,12 @@ class AppApiTest < Minitest::Test
   def test_read_and_write_round_trip
     enroll
 
-    get "/api/pages/#{@page.id}"
+    get "/.api/pages/#{@page.id}"
     assert_equal "SEK 1.0", last_response.body
     etag = last_response["ETag"]
 
     header "If-Match", etag
-    write "SEK 1.1", path: "/api/pages/#{@page.id}?comment=daily"
+    write "SEK 1.1", path: "/.api/pages/#{@page.id}?comment=daily"
 
     assert_equal 200, last_response.status
     @page.reload
@@ -90,7 +90,7 @@ class AppApiTest < Minitest::Test
 
   def test_write_with_stale_etag_is_rejected
     enroll
-    get "/api/pages/#{@page.id}"
+    get "/.api/pages/#{@page.id}"
     etag = last_response["ETag"]
     @page.update(content: "human edit")
 
@@ -103,10 +103,10 @@ class AppApiTest < Minitest::Test
 
   def test_write_requires_markdown_content_type
     enroll
-    get "/api/pages/#{@page.id}"
+    get "/.api/pages/#{@page.id}"
     header "If-Match", last_response["ETag"]
 
-    put "/api/pages/#{@page.id}", "SEK 1.1"
+    put "/.api/pages/#{@page.id}", "SEK 1.1"
 
     assert_equal 415, last_response.status
   end
@@ -115,18 +115,33 @@ class AppApiTest < Minitest::Test
     other = Page.create(title: "Other ÅÄÖ", author: @owner)
     enroll
 
-    get "/api/pages/#{other.id}"
+    get "/.api/pages/#{other.id}"
 
     assert_equal 404, last_response.status
   ensure
     other&.destroy
   end
 
+  def test_concealing_a_page_permanently_revokes_non_member_access
+    enroll
+    @page.update(visibility: Page::CONCEALED)
+
+    get "/.api/pages/#{@page.id}"
+    assert_equal 401, last_response.status
+    header "If-Match", %("#{@page.sha1}")
+    write "not allowed"
+    assert_equal 401, last_response.status
+
+    @page.update(visibility: Page::PUBLIC)
+    get "/.api/pages/#{@page.id}"
+    assert_equal 401, last_response.status
+  end
+
   def test_revoked_credential_is_rejected
     enroll
     @credential.revoke!
 
-    get "/api/pages/#{@page.id}"
+    get "/.api/pages/#{@page.id}"
 
     assert_equal 401, last_response.status
   end
@@ -134,7 +149,7 @@ class AppApiTest < Minitest::Test
   def test_enrollment_token_is_not_a_secret
     bearer @enrollment_token
 
-    get "/api/pages/#{@page.id}"
+    get "/.api/pages/#{@page.id}"
 
     assert_equal 401, last_response.status
   end

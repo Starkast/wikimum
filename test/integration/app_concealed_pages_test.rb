@@ -114,6 +114,21 @@ class AppConcealedPagesTest < Minitest::Test
       "edit form should offer the concealed visibility option to starkast members"
   end
 
+  def test_conflict_preserves_private_draft_and_comment
+    login_as_starkast
+    @page.update(visibility: Page::PUBLIC, content: "latest")
+
+    post "/#{@page.slug_for_uri}", title: @page.title, sha1: "stale", visibility: "concealed",
+                                   content: "## Draft", comment: "private edit"
+
+    assert_equal 409, last_response.status
+    assert_match(/<input[^>]*checked[^>]*value="concealed"/, last_response.body)
+    assert_includes last_response.body, 'value="private edit"'
+    assert_includes last_response.body, "<h2>Draft</h2>"
+    assert_equal Page::PUBLIC, @page.reload.visibility
+    assert_equal "latest", @page.content
+  end
+
   def test_starkast_makes_page_public_via_edit
     login_as_starkast
     assert_predicate @page, :concealed?

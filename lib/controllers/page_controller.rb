@@ -37,6 +37,9 @@ class PageController < BaseController
     # Halts the response with 304 before the view renders when the browser's
     # If-None-Match matches. Components of the etag value:
     #
+    #   - release commit — a deploy can change how an unchanged page renders
+    #     (layout, footer), and nginx revalidates its cached copy with the
+    #     etag, so without it a 304 keeps serving the old release's render.
     #   - page.sha1 — content fingerprint, recomputed in Page#before_save.
     #   - concealed flag — keeps concealed and public renders in separate cache entries.
     #   - audience suffix (a/p for logged_in?, s/u for starkast?) — keeps
@@ -51,6 +54,7 @@ class PageController < BaseController
     # keep them out of shared caches.
     def etag_for_page(page)
       etag [
+        AppMetadata.commit,
         page.sha1,
         page.concealed? ? "c" : "x",
         logged_in? ? "a" : "p",
@@ -209,7 +213,7 @@ class PageController < BaseController
     PageMarkdown.list("Sökresultat", pages)
   end
 
-  post '/new*' do
+  post %r{/new(?:/[^/]+)?} do
     @page = Page.new
     @page.set_fields(params, %i(title content description comment))
     apply_visibility(@page)
@@ -353,14 +357,16 @@ class PageController < BaseController
   end
 
   post '/:slug/bots' do
-    @page = Page.with_slug(slug).first
-    not_found_page unless @page
-    restrict_concealed(@page)
-
     name = params[:name].to_s.strip
     halt 400, "Missing name" if name.empty?
 
-    @credential, @enrollment_token = BotCredential.issue(page: @page, owner: current_user, name: name)
+    # Serialize grants with changes to page visibility.
+    @credential, @enrollment_token = Page.db.transaction do
+      @page = Page.with_slug(slug).for_update.first
+      not_found_page unless @page
+      restrict_concealed(@page)
+      BotCredential.issue(page: @page, owner: current_user, name: name, owner_starkast: !!starkast?)
+    end
     @page_title = "Botar för #{@page.title}"
     cache_control :private, no_store: true
     haml :bots
@@ -372,7 +378,7 @@ class PageController < BaseController
     restrict_concealed(page)
     credential = page.bot_credentials_dataset.first(id: id.to_i)
     halt 404, "Bot not found" unless credential
-    halt 403, "Forbidden" unless credential.bot.owner_id == current_user.id
+    halt 403, "Forbidden" unless starkast? || credential.bot.owner_id == current_user.id
 
     credential.revoke!
     redirect "/#{page.slug_for_uri}/bots"
@@ -452,10 +458,9 @@ class PageController < BaseController
     halt 400, "Missing title" if params[:title].to_s.empty?
 
     page = Page.with_slug(slug).first
-    restrict_concealed(page)
-
     saved = Page.db.transaction do
       page.lock!
+      restrict_concealed(page)
       next false unless params[:sha1] == page.sha1
 
       page.revise!
@@ -467,7 +472,10 @@ class PageController < BaseController
 
     unless saved
       @page = page
-      @page.set_fields(params, %i(title content description))
+      @saved_fields = page.values.slice(:title, :content, :description, :visibility).to_json
+      @page.set_fields(params, %i(title content description comment))
+      apply_visibility(@page)
+      @page.compiled_content = Markup.to_html(@page.content)
       @page_title = "Ändrar #{@page.title}"
       @edit_mode = true
       flash.now[:error] = %(Sidan har ändrats sedan du började redigera, jämför med <a href="/#{page.slug_for_uri}" target="_blank">senaste versionen</a> och spara igen.)

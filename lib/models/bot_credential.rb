@@ -15,13 +15,14 @@ class BotCredential < Sequel::Model
     end
   end
 
-  def self.issue(page:, owner:, name:)
+  def self.issue(page:, owner:, name:, owner_starkast: false)
     db.transaction do
       bot = User.create(login: name, owner: owner)
       token = SecureRandom.hex(32)
       credential = create(
         bot: bot,
         page: page,
+        owner_starkast: owner_starkast,
         enrollment_digest: digest(token),
         enrollment_expires_on: Time.now + ENROLLMENT_TTL,
       )
@@ -35,7 +36,7 @@ class BotCredential < Sequel::Model
     return unless credential && credential.enrollment_expires_on > Time.now
 
     secret = SecureRandom.hex(32)
-    claimed = where(id: credential.id, enrollment_digest: credential.enrollment_digest)
+    claimed = active.where(id: credential.id, enrollment_digest: credential.enrollment_digest)
       .update(enrollment_digest: nil, secret_digest: digest(secret), enrolled_on: Time.now)
     return unless claimed == 1
 

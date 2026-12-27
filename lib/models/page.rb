@@ -51,6 +51,13 @@ class Page < Sequel::Model
     self.sha1 = self.calculate_sha1
   end
 
+  def after_update
+    super
+    if concealed?
+      bot_credentials_dataset.active.where(owner_starkast: false).update(revoked_on: Time.now)
+    end
+  end
+
   def revise!
     new_revision = Revision.new
     self.values.each do |key, value|

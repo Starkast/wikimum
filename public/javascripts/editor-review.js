@@ -65,7 +65,12 @@ if (typeof document !== 'undefined') {
   const value = field => field.name === 'visibility'
     ? visibility[form.elements[field.name].value]
     : form.elements[field.name].value;
-  fields.forEach(field => { field.original = value(field); });
+  const saved = diff.dataset.saved && JSON.parse(diff.dataset.saved);
+  fields.forEach(field => {
+    if (!saved) field.original = value(field);
+    else if (field.name === 'visibility') field.original = visibility[saved.visibility];
+    else field.original = (saved[field.name] ?? '').replace(/\r\n?/g, '\n');
+  });
 
   function renderDiff() {
     const fragment = document.createDocumentFragment();

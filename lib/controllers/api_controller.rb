@@ -18,6 +18,12 @@ class ApiController < Sinatra::Base
       BotCredential.authenticate(bearer_token) || halt(401, "Unauthorized")
     end
 
+    # Visibility or revocation may have changed since authentication.
+    def check_access!(credential, page)
+      halt 401, "Unauthorized" if page.concealed? && !credential.owner_starkast
+      halt 401, "Unauthorized" unless BotCredential.active.first(id: credential.id)
+    end
+
     def page_etag(page)
       %("#{page.sha1}")
     end
@@ -28,7 +34,7 @@ class ApiController < Sinatra::Base
     halt 401, "Unauthorized" unless credential
 
     content_type :json
-    { secret: secret, page: "/api/pages/#{credential.page_id}" }.to_json
+    { secret: secret, page: "/.api/pages/#{credential.page_id}" }.to_json
   end
 
   get '/pages/:id' do |id|
@@ -36,6 +42,7 @@ class ApiController < Sinatra::Base
     halt 404, "Not found" unless credential.page_id == id.to_i
 
     page = credential.page
+    check_access!(credential, page)
     cache_control :private, no_store: true
     headers "ETag" => page_etag(page)
     content_type "text/markdown", charset: "utf-8"
@@ -57,6 +64,7 @@ class ApiController < Sinatra::Base
 
     page = Page.db.transaction do
       locked = Page.where(id: credential.page_id).for_update.first
+      check_access!(credential, locked)
       next unless if_match == page_etag(locked)
 
       locked.revise!

@@ -53,6 +53,41 @@ class AppBotsTest < Minitest::Test
     assert_includes last_response.body, "Väntar på registrering"
   end
 
+  def test_new_prefix_does_not_intercept_bot_creation
+    login(@owner)
+    @page.update(slug: "news")
+
+    refute_nil create_bot
+    assert_equal 200, last_response.status
+  end
+
+  def test_concealing_revokes_pending_non_member_grants_only
+    login(@owner)
+    pending = create_bot
+    token = last_response.body[/wm_enroll_\d+_\h{64}/]
+    login(@other, starkast: true)
+    member = create_bot("member")
+
+    @page.update(visibility: Page::CONCEALED)
+
+    refute_nil pending.reload.revoked_on
+    assert_nil BotCredential.enroll(token)
+    assert_nil member.reload.revoked_on
+  end
+
+  def test_starkast_can_revoke_another_owners_bot
+    login(@owner)
+    credential = create_bot
+    login(@other, starkast: true)
+
+    get "/#{@page.slug_for_uri}/bots"
+    assert_includes last_response.body, "/bots/#{credential.id}/revoke"
+    post "/#{@page.slug_for_uri}/bots/#{credential.id}/revoke"
+
+    assert_equal 302, last_response.status
+    refute_nil credential.reload.revoked_on
+  end
+
   def test_owner_can_revoke
     login(@owner)
     credential = create_bot

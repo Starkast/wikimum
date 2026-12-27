@@ -4,7 +4,7 @@
 
 %p
   En bot kan läsa och skriva om den här sidan, och bara den här sidan.
-  Den som skapar en bot är den enda som kan återkalla den.
+  Både ägaren och medlemmar i Starkast kan återkalla boten.
 
 - if @enrollment_token
   %h2 Registreringsnyckel för #{@credential.bot.login}
@@ -12,11 +12,8 @@
     Nyckeln visas bara nu, kan användas en gång och slutar gälla
     = @credential.enrollment_expires_on.strftime("%H:%M")
   %pre= @enrollment_token
-  %p Boten byter nyckeln mot en egen hemlighet, läser sidan och skriver med den version den läste:
-  %pre
-    = "curl -X POST -H 'Authorization: Bearer #{@enrollment_token}' #{request.base_url}/api/enroll"
-    = "curl -i -H 'Authorization: Bearer wm_bot_…' #{request.base_url}/api/pages/#{@page.id}"
-    = "curl -X PUT -H 'Authorization: Bearer wm_bot_…' -H 'If-Match: \"<ETag>\"' -H 'Content-Type: text/markdown' --data-binary @page.md #{request.base_url}/api/pages/#{@page.id}"
+  %p Kör följande kommando och klistra in nyckeln när du blir tillfrågad:
+  %pre= "contrib/wikimum-bot enroll #{request.base_url}"
 
 %h2 Botar
 - credentials = @page.bot_credentials_dataset.eager(bot: :owner).order(:id).all
@@ -43,7 +40,7 @@
             Väntar på registrering
         %td= credential.last_used_on&.strftime("%Y-%m-%d %H:%M")
         %td
-          - if credential.revoked_on.nil? && credential.bot.owner_id == current_user.id
+          - if credential.revoked_on.nil? && (starkast? || credential.bot.owner_id == current_user.id)
             %form{ action: "/#{@page.slug_for_uri}/bots/#{credential.id}/revoke", method: :post }
               %input{ type: :hidden, name: 'authenticity_token', value: csrf_token }
               %button Återkalla

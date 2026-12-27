@@ -175,6 +175,16 @@ class AppLoggedInTest < Minitest::Test
     assert_equal "foo bar", @page.reload.content
   end
 
+  def test_api_is_still_a_wiki_slug
+    @page.update(slug: "api")
+
+    get "/api"
+    assert_equal 200, last_response.status
+    get "/api/edit"
+    assert_equal 200, last_response.status
+    assert_includes last_response.body, @page.sha1
+  end
+
   def test_page_edit_form_carries_sha1
     get "/#{CGI.escape(@page.slug)}/edit"
 

@@ -55,22 +55,28 @@ example to keep exchange rates up to date. Create one from **Botar med
 skrivrätt** in the editor. It gets a one-time enrollment token, valid for ten
 minutes, that it exchanges for its own secret:
 
-    curl -X POST -H "Authorization: Bearer wm_enroll_…" https://wiki/api/enroll
+    read -rs token
+    curl -X POST -H @<(printf 'Authorization: Bearer %s\n' "$token") https://wiki/.api/enroll
 
 Writes must name the version they are based on, taken from the `ETag` of a
 read, and are rejected with `412` if the page changed in between:
 
-    curl -i -H "Authorization: Bearer wm_bot_…" https://wiki/api/pages/42
-    curl -X PUT -H "Authorization: Bearer wm_bot_…" -H 'If-Match: "<ETag>"' \
+    read -rs secret
+    curl -i -H @<(printf 'Authorization: Bearer %s\n' "$secret") https://wiki/.api/pages/42
+    curl -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$secret") -H 'If-Match: "<ETag>"' \
       -H "Content-Type: text/markdown" --data-binary @page.md \
-      "https://wiki/api/pages/42?comment=Updated%20rates"
+      "https://wiki/.api/pages/42?comment=Updated%20rates"
 
-Edits are attributed to the bot and its owner. Only the owner can revoke a bot.
+Edits are attributed to the bot and its owner. The owner and
+Starkast members can revoke it. Making a page private revokes grants issued
+to non-members, including pending enrollments. Membership is recorded at
+creation, so revoke a member's bots manually if they leave Starkast.
 
 [`contrib/wikimum-bot`](contrib/wikimum-bot) wraps this and redoes an edit
 when the page changed in between:
 
-    eval "$(contrib/wikimum-bot enroll https://wiki wm_enroll_…)"
+    # Paste the enrollment token when running this command, then press Enter.
+    eval "$(contrib/wikimum-bot enroll https://wiki)"
     export WIKIMUM_PAGE WIKIMUM_SECRET
 
     contrib/wikimum-bot -m "Deploy" append "- $(date +%F) api v1.42"
@@ -138,7 +144,7 @@ gh gem-bump --merge 860
 
 ### Production
 
-When CI passes on `main`, the commit is deployed to the OpenBSD VM on Biff (`deploy-biff.yml`), which serves https://starkast.wiki/. The Biff workflow creates a GitHub deployment that the VM picks up through a webhook, see [Starkast/ansible](https://github.com/Starkast/ansible). Run `Deploy to Biff` by hand to deploy another commit, e.g. to roll back.
+When CI passes on `main`, the commit is deployed to the OpenBSD VM on Biff (`deploy-biff.yml`), which serves https://starkast.wiki/. The workflow connects to Biff over WireGuard and deploys over SSH, with the keys and settings in the `biff` environment, see [Starkast/ansible](https://github.com/Starkast/ansible). Run `Deploy to Biff` by hand to deploy another commit, e.g. to roll back.
 
 ## Code Scanning
 
