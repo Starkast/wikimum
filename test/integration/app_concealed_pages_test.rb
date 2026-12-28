@@ -70,6 +70,23 @@ class AppConcealedPagesTest < Minitest::Test
     assert_equal "/#{@page.slug_for_uri}", URI(last_response["Location"]).path
   end
 
+  def test_poll_denies_access_without_redirecting_to_the_editor
+    login_as_user
+    header "Referer", "http://#{current_session.default_host}/#{@page.slug_for_uri}/edit"
+
+    get "/#{@page.slug_for_uri}/sha1"
+
+    assert_equal 403, last_response.status
+    assert_nil last_response["Location"]
+    refute_includes last_response.body, @page.sha1
+    assert_includes last_response.headers["Cache-Control"], "no-store"
+
+    login_as_starkast
+    get "/#{@page.slug_for_uri}/sha1"
+    assert_equal 200, last_response.status
+    assert_equal @page.sha1, last_response.body
+  end
+
   def test_concealed_logged_in_as_user
     login_as_user
     get "/#{@page.slug_for_uri}"
