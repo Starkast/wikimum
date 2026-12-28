@@ -29,6 +29,13 @@ class ApiController < Sinatra::Base
     end
   end
 
+  # nginx caches pages for everyone without a session cookie and ignores
+  # Cache-Control, so it would serve a bot's response to anonymous visitors.
+  before do
+    cache_control :private, no_store: true
+    headers "X-Accel-Expires" => "0"
+  end
+
   post '/enroll' do
     credential, secret = BotCredential.enroll(bearer_token)
     halt 401, "Unauthorized" unless credential
@@ -43,7 +50,6 @@ class ApiController < Sinatra::Base
 
     page = credential.page
     check_access!(credential, page)
-    cache_control :private, no_store: true
     headers "ETag" => page_etag(page)
     content_type "text/markdown", charset: "utf-8"
     page.content.to_s

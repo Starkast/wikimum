@@ -79,6 +79,17 @@ class AppApiTest < Minitest::Test
     refute_nil @credential.reload.last_used_on
   end
 
+  def test_responses_are_never_cached_by_nginx
+    enroll
+    assert_equal "0", last_response["X-Accel-Expires"]
+
+    ["/.api/pages/#{@page.id}", "/.api/pages/0"].each do |path|
+      get path
+      assert_equal "0", last_response["X-Accel-Expires"]
+      assert_includes last_response["Cache-Control"], "no-store"
+    end
+  end
+
   def test_write_requires_if_match
     enroll
 
