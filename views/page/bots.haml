@@ -9,8 +9,8 @@
 - if @enrollment_token
   %h2 Registreringsnyckel för #{@credential.bot.login}
   %p
-    Nyckeln visas bara nu, kan användas en gång och slutar gälla
-    = @credential.enrollment_expires_on.strftime("%H:%M")
+    Nyckeln visas bara nu, kan användas en gång och slutar gälla om
+    #{BotCredential::ENROLLMENT_TTL / 60} minuter.
   %pre= @enrollment_token
   %p Kör följande kommando och klistra in nyckeln när du blir tillfrågad:
   %pre= "contrib/wikimum-bot enroll #{request.base_url}"
