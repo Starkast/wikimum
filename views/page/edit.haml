@@ -106,6 +106,7 @@
       %a{ href: "/#{@page.slug}" }= @page.title
     %form{ name: :create, action: "/#{@page.slug}", method: :post }
       %input{ type: :hidden, name: 'authenticity_token', value: csrf_token }
+      %input{ type: :hidden, name: 'sha1', value: @page.sha1 }
       %label.block{ for: 'title' } Titel
       %input#title{ type: :text, name: 'title', maxlength: 74, size: 50, value: @page.title }
 
@@ -115,7 +116,7 @@
       %textarea#page-content{ name: 'content', cols: 78, rows: 20, "hx-post": "/#{@page.slug}/preview", "hx-target": "#preview", "hx-trigger": "input changed delay:500ms, keyup changed delay:500ms, change", "hx-sync": "this:replace", autofocus: true, onpaste: "handlePaste(event)", ondragover: "handleDragOver(event)", ondragleave: "handleDragLeave(event)", ondrop: "handleDrop(event)" }= @page.content
 
       %label.block{ for: 'comment' } Kommentar
-      %input#comment{ type: :text, name: 'comment', maxlength: 74, size: 50 }
+      %input#comment{ type: :text, name: 'comment', maxlength: 74, size: 50, value: (@page.comment if @saved_fields) }
 
       %label.block Synlighet
       - if starkast?
@@ -157,14 +158,17 @@
             %a.upload-link{ href: upload.path, target: "_blank", title: "Öppna fil" } &#x1F517;
             %button.delete-btn{ type: "button", onclick: "deleteUpload(this.parentElement.dataset.id)" } Ta bort
 
+    %p
+      %a{ href: "/#{@page.slug_for_uri}/bots" } Botar med skrivrätt
+
   .flex-item.editor-review
     .review-tabs{ role: 'tablist', 'aria-label': 'Granska ändringar' }
       %button#preview-tab{ type: 'button', role: 'tab', 'aria-controls': 'preview', 'aria-selected': 'true', tabindex: '0' } Förhandsvisning
       %button#diff-tab{ type: 'button', role: 'tab', 'aria-controls': 'diff', 'aria-selected': 'false', tabindex: '-1' } Diff
     #preview{ role: 'tabpanel', 'aria-labelledby': 'preview-tab', tabindex: '0' }
       != haml :preview, layout: false
-    #diff{ role: 'tabpanel', 'aria-labelledby': 'diff-tab', tabindex: '0', hidden: true }
-      %p.review-note Ändringar jämfört med sidan när du öppnade redigeraren.
+    #diff{ 'data-saved': @saved_fields, role: 'tabpanel', 'aria-labelledby': 'diff-tab', tabindex: '0', hidden: true }
+      %p.review-note= @saved_fields ? 'Ändringar jämfört med den senast sparade versionen.' : 'Ändringar jämfört med sidan när du öppnade redigeraren.'
       %p#diff-summary{ role: 'status' } Inga ändringar ännu.
       #diff-content
 

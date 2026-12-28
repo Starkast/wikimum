@@ -5,6 +5,7 @@ require "uri"
 class Page < Sequel::Model
   one_to_many :revisions
   one_to_many :uploads
+  one_to_many :bot_credentials
   many_to_one :author, class: :User
 
   SEARCH_IN_COLUMNS = %i(title content description).freeze
@@ -48,6 +49,13 @@ class Page < Sequel::Model
     self.updated_on = Time.now
     self.title_char = Title.new(self.title).first_char
     self.sha1 = self.calculate_sha1
+  end
+
+  def after_update
+    super
+    if concealed?
+      bot_credentials_dataset.active.where(owner_starkast: false).update(revoked_on: Time.now)
+    end
   end
 
   def revise!

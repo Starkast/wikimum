@@ -77,6 +77,19 @@ test('editor switches between a live preview and safe, accurate draft changes', 
     assert.equal(await page.$eval('#preview', el => el.hidden), false);
     await page.click('#diff-tab');
     assert.equal(await page.$eval('#diff-summary', el => el.textContent), 'Inga ändringar ännu.');
+    // Save from a second tab while the first still has an older draft.
+    const other = await browser.newPage();
+    await other.goto(`${savedUrl}/edit`);
+    await other.$eval('#page-content', el => { el.value = 'Latest "saved" & <text>'; });
+    await Promise.all([other.waitForNavigation(), other.click('form button')]);
+    await other.close();
+    await page.$eval('#page-content', el => { el.value = '**Draft**'; });
+    const [conflict] = await Promise.all([page.waitForNavigation(), page.click('form button')]);
+    assert.equal(conflict.status(), 409);
+    assert.equal(await page.$eval('#preview strong', el => el.textContent), 'Draft');
+    await page.click('#diff-tab');
+    assert.match(await page.$eval('#diff-content', el => el.textContent), /− Latest "saved" & <text>/);
+    assert.match(await page.$eval('#diff-content', el => el.textContent), /\+ \*\*Draft\*\*/);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

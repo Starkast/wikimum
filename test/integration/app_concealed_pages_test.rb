@@ -114,11 +114,26 @@ class AppConcealedPagesTest < Minitest::Test
       "edit form should offer the concealed visibility option to starkast members"
   end
 
+  def test_conflict_preserves_private_draft_and_comment
+    login_as_starkast
+    @page.update(visibility: Page::PUBLIC, content: "latest")
+
+    post "/#{@page.slug_for_uri}", title: @page.title, sha1: "stale", visibility: "concealed",
+                                   content: "## Draft", comment: "private edit"
+
+    assert_equal 409, last_response.status
+    assert_match(/<input[^>]*checked[^>]*value="concealed"/, last_response.body)
+    assert_includes last_response.body, 'value="private edit"'
+    assert_includes last_response.body, "<h2>Draft</h2>"
+    assert_equal Page::PUBLIC, @page.reload.visibility
+    assert_equal "latest", @page.content
+  end
+
   def test_starkast_makes_page_public_via_edit
     login_as_starkast
     assert_predicate @page, :concealed?
 
-    post "/#{@page.slug_for_uri}", title: @page.title, visibility: "public"
+    post "/#{@page.slug_for_uri}", title: @page.title, sha1: @page.sha1, visibility: "public"
 
     redirect_location = last_response["Location"]
     assert_equal 302, last_response.status
@@ -131,7 +146,7 @@ class AppConcealedPagesTest < Minitest::Test
     public_page = Page.create(title: "Toggle ÅÄÖ", author: @user)
     login_as_starkast
 
-    post "/#{public_page.slug_for_uri}", title: public_page.title, visibility: "concealed"
+    post "/#{public_page.slug_for_uri}", title: public_page.title, sha1: public_page.sha1, visibility: "concealed"
 
     assert_equal 302, last_response.status
     assert_equal "concealed", public_page.reload.visibility,
@@ -145,7 +160,7 @@ class AppConcealedPagesTest < Minitest::Test
     public_page = Page.create(title: "Public ÅÄÖ", author: @user)
     login_as_user
 
-    post "/#{public_page.slug_for_uri}", title: public_page.title, visibility: "concealed"
+    post "/#{public_page.slug_for_uri}", title: public_page.title, sha1: public_page.sha1, visibility: "concealed"
 
     assert_equal 302, last_response.status
     refute_predicate public_page.reload, :concealed?,
@@ -159,7 +174,7 @@ class AppConcealedPagesTest < Minitest::Test
     crawlable_page = Page.create(title: "Both ÅÄÖ", author: @user, visibility: "crawlable")
     login_as_starkast
 
-    post "/#{crawlable_page.slug_for_uri}", title: crawlable_page.title, visibility: "concealed"
+    post "/#{crawlable_page.slug_for_uri}", title: crawlable_page.title, sha1: crawlable_page.sha1, visibility: "concealed"
 
     assert_equal "concealed", crawlable_page.reload.visibility,
       "a concealed page can't also be crawlable — the enum makes it one value"
