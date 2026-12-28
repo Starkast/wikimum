@@ -11,6 +11,7 @@ Usage:
   wikimum-bot get
   wikimum-bot [-m comment] edit <command> [args...]
   wikimum-bot [-m comment] append <text>
+  wikimum-bot [-m comment] prepend <text>
 
 enroll prints WIKIMUM_PAGE and WIKIMUM_SECRET to export, the other commands
 read them from the environment.
@@ -78,6 +79,11 @@ append_line() {
   printf '%s\n%s\n' "$page" "$1"
 }
 
+prepend_line() {
+  printf '%s\n' "$1"
+  cat
+}
+
 while getopts m: opt; do
   case $opt in
     m) comment=$OPTARG ;;
@@ -91,5 +97,6 @@ case ${1:-} in
   get) get ;;
   edit) (($# >= 2)) || usage; shift; edit "$@" ;;
   append) (($# == 2)) || usage; edit append_line "$2" ;;
+  prepend) (($# == 2)) || usage; edit prepend_line "$2" ;;
   *) usage ;;
 esac
