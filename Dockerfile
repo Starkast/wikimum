@@ -23,12 +23,21 @@ ENV BUNDLE_DEPLOYMENT="1" \
 # Throw-away build stage to reduce size of final image
 FROM base as build
 
-# Install build packages
+# Install build packages, bindgen needs libclang for the Rust extensions
 RUN apt-get install --no-install-recommends -y \
     build-essential \
     git \
+    libclang-dev \
     libpq-dev \
     pkg-config
+
+# commonmarker and selma build from source when they have no prebuilt gem for
+# the Ruby version, and need a newer Rust than Debian's
+COPY --from=registry.docker.com/library/rust:1.100-slim-trixie /usr/local/cargo /usr/local/cargo
+COPY --from=registry.docker.com/library/rust:1.100-slim-trixie /usr/local/rustup /usr/local/rustup
+ENV RUSTUP_HOME="/usr/local/rustup" \
+    CARGO_HOME="/usr/local/cargo" \
+    PATH="/usr/local/cargo/bin:$PATH"
 
 # Install application gems
 COPY Gemfile Gemfile.lock .ruby-version ./
