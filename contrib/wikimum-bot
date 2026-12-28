@@ -39,7 +39,7 @@ enroll() {
   if [[ -t 0 ]]; then echo >&2; fi
   curl --fail --silent --show-error --request POST \
     --header @<(printf 'Authorization: Bearer %s\n' "$token") "$url/.api/enroll" |
-    jq --raw-output --arg url "$url" '"WIKIMUM_PAGE=\($url)\(.page)", "WIKIMUM_SECRET=\(.secret)"'
+    jq --raw-output --arg url "$url" '"WIKIMUM_PAGE=\($url + .page | @sh)", "WIKIMUM_SECRET=\(.secret | @sh)"'
 }
 
 get() {
