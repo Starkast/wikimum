@@ -87,12 +87,41 @@ class AppConcealedPagesTest < Minitest::Test
     assert_equal @page.sha1, last_response.body
   end
 
+  def test_concealed_front_page_falls_back_to_the_first_visible_page
+    visible = Page.create(title: "Visible", author: @user)
+
+    get "/"
+    assert_equal 200, last_response.status
+    refute_includes last_response.body, @page_title
+    assert_includes last_response.body, "Visible"
+
+    login_as_user
+    get "/"
+    refute_includes last_response.body, @page_title
+
+    login_as_starkast
+    get "/"
+    assert_includes last_response.body, @page_title
+  ensure
+    visible&.destroy
+  end
+
+  def test_concealed_front_page_without_visible_pages
+    get "/"
+
+    assert_equal 200, last_response.status
+    refute_includes last_response.body, @page_title
+  end
+
   def test_concealed_logged_in_as_user
+    front_page = Page.create(title: "Visible", author: @user)
     login_as_user
     get "/#{@page.slug_for_uri}"
     follow_redirect!
     assert last_response.body.include?("Not authorized")
     assert last_response.ok?
+  ensure
+    front_page&.destroy
   end
 
   def test_concealed_does_not_redirect_to_external_referrer

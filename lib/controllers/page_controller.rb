@@ -105,6 +105,7 @@ class PageController < BaseController
   get '/' do
     @page = Page
       .select(:id, :slug, :title, :visibility, :revision, :updated_on, :compiled_content, :author_id, :sha1)
+      .with_concealed_if(starkast?)
       .eager_graph(:author)
       .order(:id)
       .limit(1)
