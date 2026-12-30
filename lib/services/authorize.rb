@@ -32,7 +32,10 @@ module Authorize
 
   def construct_redirect_uri(referrer)
     uri = Addressable::URI.parse(referrer)
-    File.join(uri.site, REDIRECT_URI_BASE_PATH, uri.path)
+    raise Addressable::URI::InvalidURIError, "Missing host" unless uri.host
+
+    # Goes into a query string, where & would start another parameter
+    File.join(uri.site, REDIRECT_URI_BASE_PATH, uri.path).gsub("&", "%26")
   end
 
   def deconstruct_redirect_uri(uri)

@@ -415,6 +415,28 @@ class AppNotLoggedInTest < Minitest::Test
     assert_equal 400, last_response.status
   end
 
+  def test_authorize_with_ampersands_in_referer_adds_no_parameters
+    ClimateControl.modify(GITHUB_BASIC_CLIENT_ID: "ours") do
+      header "Referer", "http://fake/a&client_id=evil"
+      get "/authorize"
+    end
+
+    parameters = URI.decode_www_form(URI(last_response["Location"]).query)
+    assert_equal %w[scope client_id redirect_uri state], parameters.map(&:first)
+    assert_equal "http://fake/authorize/callback/a&client_id=evil", parameters.to_h["redirect_uri"]
+  end
+
+  def test_authorize_with_malformed_referer
+    ClimateControl.modify(GITHUB_BASIC_CLIENT_ID: "ours") do
+      ["", ":", "nonsense", "http://", "http://fake/%", "http://fake/\u00e5"].each do |referer|
+        header "Referer", referer
+        get "/authorize"
+
+        assert_equal 400, last_response.status, referer
+      end
+    end
+  end
+
   def test_authorize_requests_read_org_scope
     # Without read:org the membership check 302s and starkast? is always false.
     ClimateControl.modify(GITHUB_BASIC_CLIENT_ID: "fake_client_id") do

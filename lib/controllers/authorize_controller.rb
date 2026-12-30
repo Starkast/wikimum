@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'addressable/uri'
 require 'rack/utils'
 require 'securerandom'
 require 'uri'
@@ -21,6 +22,8 @@ class AuthorizeController < BaseController
     ].join("&")
 
     redirect URI.join(GITHUB_OAUTH_AUTHORIZE_URL, "?#{query}")
+  rescue Addressable::URI::InvalidURIError, URI::InvalidURIError
+    halt 400, "Invalid referrer"
   end
 
   get '/callback*' do
