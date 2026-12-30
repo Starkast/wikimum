@@ -1,0 +1,56 @@
+#!/bin/sh
+# Runs the tests on OpenBSD, where the web workers are confined, see Sandbox.
+# Installs packages and starts PostgreSQL, so only for a throwaway VM like the
+# one CI starts.
+set -eu
+cd "$(dirname "$0")/.."
+
+packages="https://pkg.starkast.net/ruby/$(machine)"
+rust_gems="commonmarker prism selma"
+ruby=$(cat .ruby-version)
+series=$(echo "$ruby" | cut -d . -f 1,2)
+rubies=/usr/local/rubies
+gems="/usr/local/gems/$(uname -r)/$series.0"
+
+export PATH="$rubies/$ruby/bin:$PATH" LANG=C.UTF-8 MAKE=gmake
+export BUNDLE_PATH="$HOME/bundle" BUNDLE_FROZEN=1 BUNDLE_VERSION=system
+export BUNDLE_WITH=openbsd
+bundle="$BUNDLE_PATH/ruby/$series.0"
+
+# Our own packages, built and signed by Starkast/ansible's ruby_autobuild role
+sudo install -m 644 .github/starkast-pkg.pub /etc/signify/starkast-pkg.pub
+sudo pkg_add -I gmake postgresql-server "$packages/ruby-$ruby.tgz"
+# pkg_add succeeds when it can't find a package
+[ -x "$rubies/$ruby/bin/ruby" ] || { echo "There's no package for Ruby $ruby" >&2; exit 1; }
+
+# Copied into the bundle, like a deploy does, Bundler takes them as installed
+build=
+for gem in $rust_gems; do
+	version=$(sed -n "s/^    $gem (\([0-9.]*\))$/\1/p" Gemfile.lock)
+	package="ruby$(echo "$series" | tr -d .)-openbsd$(uname -r | tr -d .)-gem-$gem-$version"
+	sudo pkg_add -I "$packages/$package.tgz" || true
+	if ! pkg_info -e "$package" >/dev/null; then
+		echo "There's no package for $gem $version, building it"
+		build=1
+		continue
+	fi
+	mkdir -p "$bundle"
+	(cd "$gems" && tar cf - "gems/$gem-$version" "specifications/$gem-$version.gemspec" extensions/*/*/"$gem-$version") |
+		tar xf - -C "$bundle"
+done
+
+if [ "$build" ]; then
+	llvm=$(pkg_info -Q llvm | sed -n 's/^llvm-\([0-9]*\)\..*/\1/p' | sort -n | tail -n 1)
+	sudo pkg_add -I rust "llvm%$llvm"
+	export LIBCLANG_PATH="/usr/local/llvm$llvm/lib"
+fi
+bundle install --local --jobs "$(sysctl -n hw.ncpuonline)"
+
+# GENERIC's semaphore limits are too small for PostgreSQL
+sudo sysctl kern.seminfo.semmni=256 kern.seminfo.semmns=2048
+sudo -u _postgresql initdb -D /var/postgresql/data -E UTF8 \
+	--locale-provider=builtin --builtin-locale=C.UTF-8 --auth=trust
+sudo rcctl -f start postgresql
+sudo -u _postgresql createuser --superuser "$(id -un)"
+
+bundle exec rake test:unit test:integration
