@@ -40,14 +40,6 @@ use Rack::Static, {
   cache_control: "public,max-age=#{365 * 24 * 3600}"
 }
 
-map "/.backup" do
-  use Rack::Auth::Basic do |username, password|
-    App.backup_access?(username, password)
-  end
-
-  run BackupController
-end
-
 if App.maintenance_mode?
   require_relative "lib/maintenance_mode_app"
 
