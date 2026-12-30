@@ -9,18 +9,17 @@ module Sandbox
   ROOT = File.expand_path("../..", __dir__)
   POSTGRES_SOCKET = "/tmp/.s.PGSQL.5432"
 
-  # proc and exec are for pg_dump, dns for GitHub, Sentry and link titles, getpw
-  # for libpq, which looks up the user to connect as, and prot_exec for YJIT.
+  # dns is for GitHub, Sentry and link titles, getpw for libpq, which looks up
+  # the user to connect as, and prot_exec for YJIT.
   # With error, what isn't promised fails instead of killing the worker and the
   # other requests it's serving.
-  WEB_PROMISES = "stdio rpath wpath cpath inet unix dns getpw proc exec prot_exec error"
+  WEB_PROMISES = "stdio rpath wpath cpath inet unix dns getpw prot_exec error"
 
   WEB_SYSTEM_PATHS = {
     "/dev/null" => "rwc",
     "/etc/hosts" => "r",
     "/etc/resolv.conf" => "r",
     "/etc/ssl/cert.pem" => "r",
-    "/usr/local/bin/pg_dump" => "rx",
     "/usr/local/lib" => "r",
     "/usr/share/zoneinfo" => "r",
     POSTGRES_SOCKET => "rw",
