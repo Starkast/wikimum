@@ -409,6 +409,14 @@ class AppNotLoggedInTest < Minitest::Test
     assert redirect_location.include?("state=")
   end
 
+  def test_text_the_database_cannot_store_is_a_bad_request
+    %w[/%00 /%ff /%ff.md /%ff/edit /search?q=%00 /search?q=%ff /search.md?q=%00 /search?q[]=%ff].each do |path|
+      get path
+
+      assert_equal 400, last_response.status, path
+    end
+  end
+
   def test_head_is_answered_like_get
     head "/list"
 

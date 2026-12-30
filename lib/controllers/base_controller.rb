@@ -22,6 +22,10 @@ class BaseController < Sinatra::Base
   end
 
   before do
+    # Route params are not extracted yet, so check the path itself
+    path = Rack::Utils.unescape_path(request.path_info).dup.force_encoding(Encoding::UTF_8)
+    halt 400, "Bad request" unless StorableText.all?([path, params])
+
     prevent_unauthorized_modifications
 
     # Initialize instance variables

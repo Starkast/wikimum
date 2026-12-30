@@ -66,7 +66,7 @@ class ApiController < Sinatra::Base
 
     content = String.new(request.body.read(MAX_CONTENT_SIZE + 1).to_s, encoding: Encoding::UTF_8)
     halt 413, "Content too large" if content.bytesize > MAX_CONTENT_SIZE
-    halt 400, "Content must be UTF-8" unless content.valid_encoding?
+    halt 400, "Content must be UTF-8" unless StorableText.all?([content, params])
 
     page = Page.db.transaction do
       locked = Page.where(id: credential.page_id).for_update.first

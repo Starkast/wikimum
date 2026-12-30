@@ -122,6 +122,18 @@ class AppApiTest < Minitest::Test
     assert_equal 415, last_response.status
   end
 
+  def test_write_rejects_text_the_database_cannot_store
+    enroll
+    get "/.api/pages/#{@page.id}"
+    header "If-Match", last_response["ETag"]
+
+    ["\0", "\xFF"].each do |content|
+      write content
+      assert_equal 400, last_response.status
+    end
+    assert_equal "SEK 1.0", @page.reload.content
+  end
+
   def test_credential_is_scoped_to_its_page
     other = Page.create(title: "Other ÅÄÖ", author: @owner)
     enroll
