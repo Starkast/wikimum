@@ -88,6 +88,41 @@ class AppPageUploadsTest < Minitest::Test
     assert_includes last_response.headers["cache-control"], "public"
   end
 
+  def get_upload_with_type(content_type)
+    upload = Upload.create(page: @page, author: @user, filename: "å \"f\".x", content_type:, data: Sequel.blob("<script>"))
+    env "rack.session", {}
+    get upload.path
+  end
+
+  def test_active_content_is_never_rendered_in_our_origin
+    ["text/html", "TEXT/HTML", "image/svg+xml", "application/xhtml+xml"].each do |type|
+      get_upload_with_type(type)
+
+      assert_equal 200, last_response.status, type
+      assert_equal "sandbox", last_response.headers["content-security-policy"], type
+      assert_match(/\Aattachment; filename=/, last_response.headers["content-disposition"], type)
+    end
+  end
+
+  def test_images_are_shown_inline
+    # Browsers may pick the last type of a list, so only the first is sent
+    ["image/png", "image/png,text/html"].each do |type|
+      get_upload_with_type(type)
+
+      assert_equal "image/png", last_response.content_type
+      assert_nil last_response.headers["content-disposition"]
+    end
+  end
+
+  def test_malformed_content_type_is_served_as_binary
+    ["", "nonsense"].each do |type|
+      get_upload_with_type(type)
+
+      assert_equal 200, last_response.status
+      assert_equal "application/octet-stream", last_response.content_type
+    end
+  end
+
   def test_list_uploads_requires_login
     env "rack.session", {}
     get "/#{CGI.escape(@page.slug)}/uploads"

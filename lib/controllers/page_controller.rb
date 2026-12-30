@@ -291,7 +291,9 @@ class PageController < BaseController
     cache_directive = upload.page.concealed? ? :private : :public
 
     cache_control cache_directive, max_age: 31536000
-    content_type upload.content_type
+    content_type upload.media_type
+    headers "Content-Security-Policy" => "sandbox"
+    attachment upload.filename unless upload.inline?
 
     upload.data
   end
