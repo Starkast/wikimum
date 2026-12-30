@@ -18,7 +18,7 @@ class LinkTitleFetcher
   def http
     @http || HTTPX.plugin(:stream)
                   .plugin(:ssrf_filter)
-                  .with(timeout: { operation_timeout: TIMEOUT })
+                  .with(timeout: { connect_timeout: TIMEOUT, operation_timeout: TIMEOUT })
   end
 
   def log
