@@ -28,4 +28,10 @@ class SlugTest < Minitest::Test
     title = 'Historik%20för%20Starkast'
     assert_equal 'historik_för_starkast', Slug.slugify(title)
   end
+
+  def test_slug_with_literal_percent
+    assert_equal '100_bomull', Slug.slugify('100% bomull')
+    assert_equal '100', Slug.slugify('100%')
+    assert_equal 'ff', Slug.slugify('%ff')
+  end
 end
