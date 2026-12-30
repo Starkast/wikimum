@@ -6,10 +6,16 @@ module StorableText
 
   def all?(value)
     case value
-    when String then value.valid_encoding? && !value.include?("\0")
+    when String then text?(value)
     when Array  then value.all? { |item| all?(item) }
     when Hash   then value.all? { |key, item| all?(key) && all?(item) }
     else true
     end
+  end
+
+  # Rack leaves the filename and type of an upload as binary, always valid
+  def text?(string)
+    utf8 = string.dup.force_encoding(Encoding::UTF_8)
+    utf8.valid_encoding? && !utf8.include?("\0")
   end
 end

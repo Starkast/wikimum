@@ -123,6 +123,30 @@ class AppPageUploadsTest < Minitest::Test
     end
   end
 
+  def test_upload_metadata_must_be_utf8
+    [["\xE5.png", "image/png"], ["a.png", "image/\xE5"]].each do |filename, type|
+      assert_equal 400, post_multipart(filename, type).status
+    end
+    assert_empty @page.uploads
+
+    assert_equal 200, post_multipart("å.png", "image/png").status
+    assert_equal ["å.png"], @page.reload.uploads.map(&:filename)
+  end
+
+  # rack-test re-encodes filenames, so build the body by hand
+  def post_multipart(filename, type)
+    body = <<~BODY.gsub("\n", "\r\n").b
+      --boundary
+      Content-Disposition: form-data; name="file"; filename="#{filename}"
+      Content-Type: #{type}
+
+      x
+      --boundary--
+    BODY
+    post "/#{CGI.escape(@page.slug)}/uploads", {}, input: body, "CONTENT_TYPE" => "multipart/form-data; boundary=boundary"
+    last_response
+  end
+
   def test_list_uploads_requires_login
     env "rack.session", {}
     get "/#{CGI.escape(@page.slug)}/uploads"
