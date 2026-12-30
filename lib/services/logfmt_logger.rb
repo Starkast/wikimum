@@ -35,7 +35,7 @@ class LogfmtLogger
 
   def format_value(value)
     str = value.to_s
-    if str.match?(/\A[\w.\/:@\-]+\z/)
+    if str.valid_encoding? && str.match?(/\A[\w.\/:@\-]+\z/)
       str
     else
       str.dump

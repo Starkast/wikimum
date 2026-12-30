@@ -21,6 +21,12 @@ class LogfmtLoggerTest < Minitest::Test
     assert_equal "at=info foo=bar\n", @output.string
   end
 
+  def test_invalid_utf8_is_escaped
+    @log.info foo: "\xE5"
+
+    assert_equal %(at=info foo="\\xE5"\n), @output.string
+  end
+
   def test_warn_outputs_at_warn
     @log.warn foo: "bar"
 

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'json'
 require 'socket'
 require_relative '../test_helper'
 require_relative '../../lib/services/url_validator'
@@ -24,6 +25,20 @@ class LinkTitleFetcherTest < Minitest::Test
     result = fetcher.fetch_title("https://example.com")
 
     assert_equal "Tom & Jerry", result[:title]
+  end
+
+  def test_fetch_title_is_always_utf8
+    {
+      "Smörgås".b => "Smörgås",
+      "Smörgås".encode("ISO-8859-1").b => "Smörgås",
+      "\x81".b => "\uFFFD",
+    }.each do |bytes, expected|
+      http = MockHttp.new(body: "<title>".b + bytes + "</title>".b, status: 200)
+      result = LinkTitleFetcher.new(http: http, log: MockLog.new).fetch_title("https://example.com")
+
+      assert_equal expected, result[:title]
+      assert_equal expected, JSON.parse(result.to_json)["title"]
+    end
   end
 
   def test_fetch_title_no_title

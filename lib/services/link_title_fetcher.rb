@@ -65,11 +65,11 @@ class LinkTitleFetcher
   end
 
   def extract_title(original_url, current_url, response)
-    buffer = +""
+    buffer = "".b
     response.each do |chunk|
       buffer << chunk
       if (match = buffer.match(TITLE_PATTERN))
-        title = decode_entities(match[1].strip)
+        title = decode_entities(to_utf8(match[1])).strip
         log.info class: self.class.name, method: __method__, url: original_url, bytes: buffer.bytesize, title: title
         return { url: original_url, title: title }
       end
@@ -77,6 +77,15 @@ class LinkTitleFetcher
     end
     log.warn class: self.class.name, method: __method__, url: original_url, bytes: buffer.bytesize, error: "No title found"
     { url: original_url, error: "No title found" }
+  end
+
+  # Pages that aren't UTF-8 are most likely Windows-1252, a superset of
+  # ISO-8859-1. Browsers guess the same.
+  def to_utf8(bytes)
+    text = bytes.dup.force_encoding(Encoding::UTF_8)
+    return text if text.valid_encoding?
+
+    bytes.encode(Encoding::UTF_8, Encoding::Windows_1252, undef: :replace)
   end
 
   def decode_entities(text)
