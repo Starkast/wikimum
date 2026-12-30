@@ -147,6 +147,14 @@ gh gem-bump --merge 860
 
 When CI passes on `main`, the commit is deployed to the OpenBSD VM on Biff (`deploy-biff.yml`), which serves https://starkast.wiki/. The workflow connects to Biff over WireGuard and deploys over SSH, with the keys and settings in the `biff` environment, see [Starkast/ansible](https://github.com/Starkast/ansible). Run `Deploy to Biff` by hand to deploy another commit, e.g. to roll back.
 
+### Sandbox
+
+On OpenBSD, Puma's workers confine themselves with [pledge(2)](https://man.openbsd.org/pledge.2) and [unveil(2)](https://man.openbsd.org/unveil.2) before they handle requests, see `Sandbox`. They can read the app, its gems and Ruby, write temporary files, reach PostgreSQL and run `pg_dump`, but not see any other files or run other programs. A new feature that needs more has to be allowed there.
+
+It isn't airtight yet: `pg_dump` runs unconfined, so code running in a worker can get out through it (`LD_PRELOAD`), until backups move out of the web process.
+
+It needs cluster mode (`WEB_CONCURRENCY`) and the `pledge` gem, which is only installed with `BUNDLE_WITH=openbsd`. Without the gem, or on other systems, the app runs unconfined.
+
 ## Code Scanning
 
 GitHub Actions scan the code using [Brakeman](https://github.com/presidentbeef/brakeman).

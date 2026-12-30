@@ -21,6 +21,11 @@ gem 'logger'
 gem 'rake'
 gem 'zeitwerk'
 
+# Only compiles on OpenBSD, installed there with BUNDLE_WITH=openbsd
+group :openbsd, optional: true do
+  gem 'pledge', require: false
+end
+
 # Not installed in production, see BUNDLE_WITHOUT in Starkast/ansible
 group :development do
   gem 'localhost'
