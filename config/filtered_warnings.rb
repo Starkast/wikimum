@@ -14,6 +14,7 @@ ignores = %i[
 
 Gem.path.each do |path|
   Warning.ignore(ignores, path)
+  Warning.ignore(/IPAddr#ipv4_compat is obsolete/, path) # httpx ssrf_filter
 end
 
 $VERBOSE = true
