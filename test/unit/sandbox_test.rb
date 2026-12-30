@@ -50,10 +50,10 @@ class SandboxTest < Minitest::Test
         read_app: attempt { File.read(File.join(Sandbox::ROOT, "config.ru")) },
         write_tmp: attempt { Tempfile.create { _1.write("x") } },
         find_user: attempt { Etc.getpwuid.name },
-        run_pg_dump: attempt { system("pg_dump", "--version", out: File::NULL, exception: true) },
         write_app: attempt { File.write(File.join(Sandbox::ROOT, "config.ru"), "") },
         read_system: attempt { File.read("/etc/passwd") },
-        run_shell: attempt { system("/bin/sh", "-c", "true", exception: true) },
+        run_program: attempt { system("/bin/sh", "-c", "true", exception: true) },
+        fork: attempt { Process.wait(fork { exit! }) },
       }
     end
 
@@ -62,10 +62,10 @@ class SandboxTest < Minitest::Test
         "read_app" => "allowed",
         "write_tmp" => "allowed",
         "find_user" => "allowed",
-        "run_pg_dump" => "allowed",
         "write_app" => "Errno::EACCES",
         "read_system" => "Errno::ENOENT",
-        "run_shell" => "Errno::ENOENT",
+        "run_program" => "Errno::ENOSYS",
+        "fork" => "Errno::ENOSYS",
       },
       results
     )
