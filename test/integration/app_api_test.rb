@@ -169,6 +169,14 @@ class AppApiTest < Minitest::Test
     assert_equal 401, last_response.status
   end
 
+  def test_token_with_id_beyond_the_database_range_is_rejected
+    bearer "wm_bot_#{10**20}_#{"a" * 64}"
+
+    get "/.api/pages/#{@page.id}"
+
+    assert_equal 401, last_response.status
+  end
+
   def test_enrollment_token_is_not_a_secret
     bearer @enrollment_token
 

@@ -4,7 +4,14 @@ class PageController < BaseController
 
   MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 
+  MAX_INTEGER = 2**31 - 1
+
   helpers do
+    # PostgreSQL raises when a number is out of range, instead of finding nothing
+    def db_integer(param)
+      param.to_i.clamp(0, MAX_INTEGER)
+    end
+
     def slug
       Slug.slugify(params[:slug]) if params[:slug]
     end
@@ -215,6 +222,8 @@ class PageController < BaseController
   end
 
   post %r{/new(?:/[^/]+)?} do
+    halt 400, "Missing title" if params[:title].to_s.empty?
+
     @page = Page.new
     @page.set_fields(params, %i(title content description comment))
     apply_visibility(@page)
@@ -282,7 +291,7 @@ class PageController < BaseController
   end
 
   get '/:slug/uploads/:id/:filename?' do |_, id, _|
-    upload = Upload[id.to_i]
+    upload = Upload[db_integer(id)]
     halt 404, "Upload not found" unless upload
     halt 404, "Upload not found" unless upload.page.slug.downcase == slug
     halt 404, "Upload not found" if upload.page.concealed? && !starkast?
@@ -337,7 +346,7 @@ class PageController < BaseController
   delete '/:slug/uploads/:id' do |_, id|
     halt 401, "Not authorized" unless logged_in?
 
-    upload = Upload[id.to_i]
+    upload = Upload[db_integer(id)]
     halt 404, "Upload not found" unless upload
     halt 404, "Upload not found" unless upload.page.slug.downcase == slug
     restrict_concealed(upload.page)
@@ -391,7 +400,7 @@ class PageController < BaseController
     page = Page.with_slug(slug).first
     not_found_page unless page
     restrict_concealed(page)
-    credential = page.bot_credentials_dataset.first(id: id.to_i)
+    credential = page.bot_credentials_dataset.first(id: db_integer(id))
     halt 404, "Bot not found" unless credential
     halt 403, "Forbidden" unless starkast? || credential.bot.owner_id == current_user.id
 
@@ -445,7 +454,7 @@ class PageController < BaseController
 
   get '/:slug/:revision.md' do |_, revision|
     @markdown = true
-    @page = Revision.with_slug(slug).where(revision: revision.to_i).first
+    @page = Revision.with_slug(slug).where(revision: db_integer(revision)).first
     not_found_page unless @page
     restrict_concealed(@page)
     cache_for_audience
@@ -453,7 +462,7 @@ class PageController < BaseController
   end
 
   get '/:slug/:revision' do |_, revision|
-    @page = Revision.with_slug(slug).where(revision: revision.to_i).first
+    @page = Revision.with_slug(slug).where(revision: db_integer(revision)).first
     unless @page
       if logged_in?
         redirect "#{slug_for_uri}"
@@ -473,6 +482,7 @@ class PageController < BaseController
     halt 400, "Missing title" if params[:title].to_s.empty?
 
     page = Page.with_slug(slug).first
+    not_found_page unless page
     saved = Page.db.transaction do
       page.lock!
       restrict_concealed(page)

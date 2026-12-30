@@ -41,6 +41,18 @@ class AppLoggedInTest < Minitest::Test
     assert_equal "/new/#{random_slug}", URI(last_response["Location"]).path
   end
 
+  def test_saving_a_nonexistent_page_is_a_404
+    post "/#{SecureRandom.hex}", title: "x"
+
+    assert_equal 404, last_response.status
+  end
+
+  def test_creating_a_page_requires_a_title
+    post "/new", content: "x"
+
+    assert_equal 400, last_response.status
+  end
+
   def test_nonexistent_revision_redirects_to_page
     random_slug = SecureRandom.hex
     get "/#{random_slug}/1"

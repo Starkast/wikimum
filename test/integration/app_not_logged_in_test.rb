@@ -417,6 +417,21 @@ class AppNotLoggedInTest < Minitest::Test
     end
   end
 
+  def test_numbers_beyond_the_database_range_are_not_found
+    author = User.create(login: "numbers")
+    page = Page.create(title: "Numbers", author:)
+    huge = 10**20
+
+    ["/numbers/#{huge}", "/numbers/#{huge}.md", "/numbers/uploads/#{huge}"].each do |path|
+      get path
+
+      assert_equal 404, last_response.status, path
+    end
+  ensure
+    page&.destroy
+    author&.destroy
+  end
+
   def test_head_is_answered_like_get
     head "/list"
 

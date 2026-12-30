@@ -52,7 +52,7 @@ class BotCredential < Sequel::Model
   end
 
   def self.find_by_token(prefix, token, column)
-    match = /\A#{prefix}_(\d+)_(\h{64})\z/.match(token.to_s)
+    match = /\A#{prefix}_(\d{1,18})_(\h{64})\z/.match(token.to_s)
     return unless match
 
     credential = active.first(id: match[1].to_i)
