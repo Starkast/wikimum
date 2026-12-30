@@ -124,6 +124,19 @@ class AppBackupTest < Minitest::Test
     File.delete(secret) if secret && File.exist?(secret)
   end
 
+  def test_download_of_malformed_paths_is_a_404
+    encoded = ["\0", "a" * 300, "."].map { |path| Base64.urlsafe_encode64(path) } + ["not-base64!"]
+
+    ClimateControl.modify(BACKUP_USER: "user", BACKUP_PASSWORD: "pass") do
+      basic_authorize "user", "pass"
+      encoded.each do |path|
+        post "/.backup/download/#{path}"
+
+        assert_equal 404, last_response.status, path
+      end
+    end
+  end
+
   def test_backup_without_auth
     post "/.backup"
 

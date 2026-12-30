@@ -34,8 +34,7 @@ class BackupController < Sinatra::Base
   end
 
   post "/download/:encoded_path" do
-    rel_path  = Base64.urlsafe_decode64(params.fetch("encoded_path"))
-    dump_path = resolve_within_backup_dir(rel_path)
+    dump_path = resolve_within_backup_dir(params.fetch("encoded_path"))
     halt 404 unless dump_path
 
     send_file dump_path, type: "text/plain"
@@ -47,11 +46,12 @@ class BackupController < Sinatra::Base
     end
 
     # Resolve symlinks and `..`, then require the result to stay inside the backup dir.
-    def resolve_within_backup_dir(rel_path)
+    def resolve_within_backup_dir(encoded_path)
+      rel_path = Base64.urlsafe_decode64(encoded_path)
       root = File.realpath(backup_tmpdir)
       path = File.realpath(File.join(root, rel_path))
-      path if path.start_with?(root + File::SEPARATOR)
-    rescue Errno::ENOENT
+      path if path.start_with?(root + File::SEPARATOR) && File.file?(path)
+    rescue SystemCallError, ArgumentError
       nil
     end
 
