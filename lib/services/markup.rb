@@ -3,7 +3,7 @@
 require 'html-pipeline'
 
 class Markup
-  PIPELINE = HTMLPipeline.new(text_filters: [MarkdownFilter.new, WikiLinkFilter.new])
+  PIPELINE = HTMLPipeline.new(convert_filter: MarkdownFilter.new, node_filters: [WikiLinkFilter.new])
 
   def self.to_html(content)
     # Commonmarker 2.x rejects non-UTF-8 input; nil.to_s is US-ASCII.

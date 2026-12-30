@@ -3,7 +3,7 @@
 require 'html-pipeline'
 require 'commonmarker'
 
-class MarkdownFilter < HTMLPipeline::TextFilter
+class MarkdownFilter < HTMLPipeline::ConvertFilter
   # Keep rendering close to what github-markup 5.0.1 + commonmarker 0.x used to
   # produce. Defaults that match what we want are not listed; defaults that
   # don't are overridden here. See Commonmarker::Config::OPTIONS for the full
@@ -21,7 +21,7 @@ class MarkdownFilter < HTMLPipeline::TextFilter
   }.freeze
   COMMONMARKER_PLUGINS = { syntax_highlighter: nil }.freeze
 
-  def call(text, context: {}, result: {})
+  def call(text, context: {})
     Commonmarker.to_html(text, options: COMMONMARKER_OPTIONS, plugins: COMMONMARKER_PLUGINS)
   end
 end

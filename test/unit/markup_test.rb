@@ -41,6 +41,24 @@ class MarkupTest < Minitest::Test
     assert_equal html_output, Markup.to_html(content)
   end
 
+  def test_wiki_links_are_literal_in_code_links_and_attributes
+    {
+      "`[[a]]`" => "<p><code>[[a]]</code></p>\n",
+      "    [[a]]" => "<pre><code>[[a]]\n</code></pre>\n",
+      "![x [[a]]](/b)" => %(<p><img src="/b" alt="x [[a]]" /></p>\n),
+      "[x [[a]]](/b)" => %(<p><a href="/b">x [[a]]</a></p>\n),
+    }.each do |content, html_output|
+      assert_equal html_output, Markup.to_html(content)
+    end
+  end
+
+  def test_wiki_links_in_formatted_text
+    content     = "- **[[Server]]** & [[Hård vara]]\n"
+    html_output = %(<ul>\n<li><strong><a href="/Server">Server</a></strong> &amp; <a href="/H%C3%A5rd%20vara">Hård vara</a></li>\n</ul>\n)
+
+    assert_equal html_output, Markup.to_html(content)
+  end
+
   def test_wikified_with_markdown
     content     = %([[Server]])
     html_output = %(<p><a href="/Server">Server</a></p>\n)
