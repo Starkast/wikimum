@@ -123,6 +123,14 @@ class AppPageUploadsTest < Minitest::Test
     end
   end
 
+  def test_upload_requires_a_file
+    [nil, "abc", ["x"], { tempfile: "x" }].each do |file|
+      post "/#{CGI.escape(@page.slug)}/uploads", { file: }.compact
+
+      assert_equal 400, last_response.status, file.inspect
+    end
+  end
+
   def test_upload_metadata_must_be_utf8
     [["\xE5.png", "image/png"], ["a.png", "image/\xE5"]].each do |filename, type|
       assert_equal 400, post_multipart(filename, type).status

@@ -47,10 +47,23 @@ class AppLoggedInTest < Minitest::Test
     assert_equal 404, last_response.status
   end
 
-  def test_creating_a_page_requires_a_title
-    post "/new", content: "x"
+  def test_creating_a_page_requires_a_title_with_a_slug
+    [nil, "", "%", "!!!"].each do |title|
+      post "/new", { title:, content: "x" }.compact
 
-    assert_equal 400, last_response.status
+      assert_equal 400, last_response.status, title
+    end
+  end
+
+  def test_text_fields_must_be_text
+    %w[title content description comment].each do |field|
+      ["/new", "/#{@page.slug_for_uri}", "/#{@page.slug_for_uri}/preview"].each do |path|
+        post path, { "title" => "x", "sha1" => @page.sha1 }.merge(field => ["y"])
+
+        assert_equal 400, last_response.status, "#{path} #{field}"
+      end
+    end
+    assert_equal @page_title, @page.reload.title
   end
 
   def test_nonexistent_revision_redirects_to_page

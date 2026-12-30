@@ -1,10 +1,18 @@
 # frozen_string_literal: true
 
+require "tempfile"
+
 class PageController < BaseController
 
   MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 
   MAX_INTEGER = 2**31 - 1
+  TEXT_FIELDS = %i(title content description comment).freeze
+
+  before do
+    # title[]=x makes an array
+    halt 400, "Bad request" unless params.values_at(*TEXT_FIELDS).compact.all?(String)
+  end
 
   helpers do
     # PostgreSQL raises when a number is out of range, instead of finding nothing
@@ -222,7 +230,7 @@ class PageController < BaseController
   end
 
   post %r{/new(?:/[^/]+)?} do
-    halt 400, "Missing title" if params[:title].to_s.empty?
+    halt 400, "Title needs a letter or digit" if Slug.slugify(params[:title].to_s).empty?
 
     @page = Page.new
     @page.set_fields(params, %i(title content description comment))
@@ -327,7 +335,7 @@ class PageController < BaseController
     restrict_concealed(page)
 
     file = params[:file]
-    halt 400, "No file provided" unless file && file[:tempfile]
+    halt 400, "No file provided" unless file.is_a?(Hash) && file[:tempfile].is_a?(Tempfile)
     halt 413, "File too large" if file[:tempfile].size > MAX_UPLOAD_SIZE
 
     upload = Upload.new(
