@@ -155,6 +155,8 @@ It isn't airtight yet: `pg_dump` runs unconfined, so code running in a worker ca
 
 It needs cluster mode (`WEB_CONCURRENCY`) and the `pledge` gem, which is only installed with `BUNDLE_WITH=openbsd`. Without the gem, or on other systems, the app runs unconfined.
 
+CI's `openbsd` job runs the tests confined, with `bin/ci-openbsd`. It takes Ruby and the Rust gems from pkg.starkast.net, so a new Ruby has to be packaged there first. A gem that isn't is built, which takes a while.
+
 ## Code Scanning
 
 GitHub Actions scan the code using [Brakeman](https://github.com/presidentbeef/brakeman).

@@ -56,3 +56,18 @@ jobs:
       - run: bundle exec rake test:browser
         env:
           TEST_DATABASE_URL: "${{ env.POSTGRES_URL }}"
+  # The web workers are only confined there, and production runs it
+  openbsd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e # v1.9.0
+        with:
+          operating_system: openbsd
+          version: '8.0'
+          cpu_count: 4
+      - run: bin/ci-openbsd
+        shell: cpa.sh {0} --sync-files runner-to-vm
