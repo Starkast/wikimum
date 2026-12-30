@@ -5,7 +5,7 @@ require "yaml"
 class PageMarkdown
   def self.list(heading, pages)
     items = pages.map do |page|
-      title = single_line(page.title).gsub(/[\\\[\]]/) { "\\#{_1}" }
+      title = single_line(page.title).gsub(/[\\\[\]<`]/) { "\\#{_1}" }
       description = single_line(page.description)
       item = "- [#{title}](/#{page.slug_for_uri}.md)"
       description.empty? ? item : "#{item}: #{description}"

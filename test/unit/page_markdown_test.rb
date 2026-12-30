@@ -71,6 +71,12 @@ class PageMarkdownTest < Minitest::Test
     assert_includes PageMarkdown.list("Sökresultat", pages), "- [Geekbench \\\\](/geekbench.md)"
   end
 
+  def test_list_escapes_autolinks_and_code_in_titles
+    pages = [ListedPage.new("<http://other.example> `", nil, "geekbench")]
+
+    assert_includes PageMarkdown.list("Sökresultat", pages), "- [\\<http://other.example> \\`](/geekbench.md)"
+  end
+
   def test_list_keeps_titles_on_one_line
     pages = [ListedPage.new("Geekbench\n\n# Injected", nil, "geekbench")]
 
