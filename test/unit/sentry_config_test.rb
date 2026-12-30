@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'sinatra/base'
 require_relative '../test_helper'
 
 class SentryConfigTest < Minitest::Test
@@ -23,5 +24,12 @@ class SentryConfigTest < Minitest::Test
   def test_httpx_patch_enabled
     assert_includes Sentry.configuration.enabled_patches, :httpx,
       "Expected config/sentry.rb to enable the :httpx patch"
+  end
+
+  def test_bad_requests_are_not_reported
+    [Rack::QueryParser::QueryLimitError.new, Sinatra::BadRequest.new].each do |error|
+      refute Sentry.configuration.exception_class_allowed?(error), error.class
+    end
+    assert Sentry.configuration.exception_class_allowed?(RuntimeError.new)
   end
 end

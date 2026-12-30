@@ -24,6 +24,9 @@ Sentry.init do |config|
   config.before_send = strip_authorization
   config.before_send_transaction = strip_authorization
 
+  # The visitor's mistakes, answered with 400
+  config.excluded_exceptions += %w[Rack::BadRequest Sinatra::BadRequest]
+
   # `:httpx` is registered by httpx/adapters/sentry above but isn't in
   # Sentry's DEFAULT_PATCHES list, so it needs to be opted in.
   config.enabled_patches << :httpx

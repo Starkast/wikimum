@@ -417,6 +417,16 @@ class AppNotLoggedInTest < Minitest::Test
     end
   end
 
+  def test_excessive_parameters_are_a_bad_request
+    ["a#{"[b]" * 200}=1", (["a=1"] * 5000).join("&")].each do |query|
+      ["/list", "/user", "/authorize", "/.api/pages/1"].each do |path|
+        get "#{path}?#{query}"
+
+        assert_equal 400, last_response.status, path
+      end
+    end
+  end
+
   def test_numbers_beyond_the_database_range_are_not_found
     author = User.create(login: "numbers")
     page = Page.create(title: "Numbers", author:)

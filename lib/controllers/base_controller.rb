@@ -21,6 +21,9 @@ class BaseController < Sinatra::Base
     register Sinatra::Reloader
   end
 
+  # Too many or too deeply nested parameters, Sinatra doesn't handle these
+  error(Rack::QueryParser::QueryLimitError) { halt 400, "Bad request" }
+
   before do
     # Route params are not extracted yet, so check the path itself
     path = Rack::Utils.unescape_path(request.path_info).dup.force_encoding(Encoding::UTF_8)
