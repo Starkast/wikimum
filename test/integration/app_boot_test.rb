@@ -80,6 +80,20 @@ class AppBootTest < Minitest::Test
     end
   end
 
+  def test_malformed_request_is_not_a_server_error
+    port = random_free_port
+    options = { timeout: 5, wait_for: /Listening on http:/, env: mandatory_env(port:) }
+
+    WaitForIt.new(command_from_procfile, options) do |_spawn|
+      response = Socket.tcp("localhost", port) do |socket|
+        socket.write("GET /<script> HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        socket.read
+      end
+
+      assert_match(%r{\AHTTP/1\.\d 400 }, response)
+    end
+  end
+
   def test_app_development_boot
     port = random_free_port
     options = {

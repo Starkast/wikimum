@@ -20,12 +20,14 @@ if App.localhost_ssl?
   ssl_bind "0.0.0.0", App.ssl_port
 end
 
-lowlevel_error_handler do |ex, env|
+lowlevel_error_handler do |ex, _env, status|
   if App.test_lowlevel_error_handler?
     puts "puma lowlevel_error_handler ran with exception=#{ex.inspect}"
   end
 
-  [500, {}, ["An error has occurred, and engineers have been informed.\n"]]
+  next [status, {}, ["Bad request\n"]] if status < 500
+
+  [status, {}, ["An error has occurred, and engineers have been informed.\n"]]
 end
 
 silence_fork_callback_warning
