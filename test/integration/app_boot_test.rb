@@ -94,6 +94,18 @@ class AppBootTest < Minitest::Test
     end
   end
 
+  # Workers are confined on OpenBSD, see Sandbox
+  def test_app_cluster_mode
+    port = random_free_port
+    options = { timeout: 5, wait_for: /Worker 0 .*booted/, env: { WEB_CONCURRENCY: 1 }.merge(mandatory_env(port:)) }
+
+    WaitForIt.new(command_from_procfile, options) do |_spawn|
+      assert_equal "200", get_http_response(port:).code
+      # Loads YAML, a native extension, on the first request
+      assert_equal "200", Net::HTTP.get_response(URI("http://localhost:#{port}/list.md")).code
+    end
+  end
+
   def test_app_development_boot
     port = random_free_port
     options = {

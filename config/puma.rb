@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../lib/app"
+require_relative "../lib/services/sandbox"
 
 # Workers come from WEB_CONCURRENCY, default 0 (single mode). In cluster mode
 # the master replaces crashed or hung workers.
@@ -35,4 +36,9 @@ silence_fork_callback_warning
 # preload_app! may connect in the master, don't share those sockets with workers
 before_fork do
   App.db.disconnect
+end
+
+# Workers handle the requests, the master has to fork new ones
+before_worker_boot do
+  Sandbox.confine_web
 end
