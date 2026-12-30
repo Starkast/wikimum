@@ -24,7 +24,9 @@ Make sure PostgreSQL is running
 
 #### Import production database
 
-    dotenv bin/download_database_backup
+The dump is made over SSH, as an admin of the VM and with [Starkast/ansible](https://github.com/Starkast/ansible) checked out next to this repo (or in `ANSIBLE_DIR`).
+
+    bin/download_database_backup
     createdb prod-wikimum
     psql postgres://localhost/prod-wikimum < starkast_wiki_backup_2024-06-15_215012.sql
 
@@ -90,8 +92,6 @@ when the page changed in between:
 DATABASE_URL=postgres://
 GITHUB_BASIC_CLIENT_ID=
 GITHUB_BASIC_SECRET_ID=
-BACKUP_USER=
-BACKUP_PASSWORD=
 PGGSSENCMODE=disable # https://github.com/ged/ruby-pg/issues/311#issuecomment-1609970533
 SESSION_SECRET= # generate with: ruby -rsecurerandom -e 'p SecureRandom.hex(32)'
 # Production
