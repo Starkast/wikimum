@@ -96,7 +96,7 @@ class BaseController < Sinatra::Base
     end
 
     def prevent_unauthorized_modifications
-      return if request.request_method == "GET"
+      return if request.get? || request.head?
 
       unless logged_in?
         flash[:error] = "Not authorized!"

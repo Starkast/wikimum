@@ -409,6 +409,14 @@ class AppNotLoggedInTest < Minitest::Test
     assert redirect_location.include?("state=")
   end
 
+  def test_head_is_answered_like_get
+    head "/list"
+
+    assert_equal 200, last_response.status
+    assert_empty last_response.body
+    assert_nil last_response["Set-Cookie"]
+  end
+
   def test_authorize_without_referer
     get "/authorize"
 
