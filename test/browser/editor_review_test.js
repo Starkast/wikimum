@@ -25,6 +25,15 @@ test('editor switches between a live preview and safe, accurate draft changes', 
     await page.goto(`${savedUrl}/edit`);
     assert.equal(await page.$eval('#preview', el => el.hidden), false);
     assert.equal(await page.$eval('#diff', el => el.hidden), true);
+    const uploadAttributes = await page.evaluate(() => {
+      appendUploadToList({ id: 1, filename: 'x" onerror="alert(1)', path: '/favicon.ico', image: true, markdown: '' });
+      const item = document.getElementById('upload-list').lastElementChild;
+      const attributes = item.querySelector('img').getAttributeNames();
+      item.remove();
+      return attributes;
+    });
+    assert.deepEqual(uploadAttributes, ['class', 'src', 'alt']);
+
     await page.click('#diff-tab');
     assert.equal(await page.$eval('#diff-summary', el => el.textContent), 'Inga ändringar ännu.');
 

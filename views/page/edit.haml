@@ -185,7 +185,8 @@
   function escapeHtml(text) {
     var div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    // innerHTML leaves quotes alone, but the result is used in attributes
+    return div.innerHTML.replace(/"/g, '&quot;');
   }
 
   function insertMarkdown(text) {
