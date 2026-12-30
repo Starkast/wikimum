@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'socket'
 require_relative '../test_helper'
 require_relative '../../lib/services/url_validator'
 require_relative '../../lib/services/link_title_fetcher'
@@ -55,6 +56,21 @@ class LinkTitleFetcherTest < Minitest::Test
     assert_equal "https://example.com", result[:url]
     assert_nil result[:title]
     assert_equal "No title found", result[:error]
+  end
+
+  # DNS can change between UrlValidator's lookup and the fetch
+  def test_connection_to_private_address_is_refused
+    WebMock.allow_net_connect!
+    server = TCPServer.new("127.0.0.1", 0)
+    fetcher = LinkTitleFetcher.new(log: MockLog.new)
+
+    result = fetcher.fetch_title("http://127.0.0.1:#{server.addr[1]}/")
+
+    assert_match(/no allowed IP addresses/, result[:error])
+    assert_equal :wait_readable, server.accept_nonblock(exception: false)
+  ensure
+    server&.close
+    WebMock.disable_net_connect!
   end
 
   def test_fetch_title_connection_error

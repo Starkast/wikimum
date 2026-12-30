@@ -1,22 +1,15 @@
 # frozen_string_literal: true
 
+require "httpx"
 require "uri"
 require "resolv"
 require "ipaddr"
 
-class UrlValidator
-  PRIVATE_RANGES = [
-    IPAddr.new("10.0.0.0/8"),
-    IPAddr.new("172.16.0.0/12"),
-    IPAddr.new("192.168.0.0/16"),
-    IPAddr.new("127.0.0.0/8"),
-    IPAddr.new("169.254.0.0/16"),
-    IPAddr.new("0.0.0.0/8"),
-    IPAddr.new("::1/128"),
-    IPAddr.new("fc00::/7"),
-    IPAddr.new("fe80::/10")
-  ].freeze
+HTTPX::Plugins.load_plugin(:ssrf_filter)
 
+# Rejects URLs early. The name can resolve to something else by the time it is
+# fetched, so the fetch has to use the ssrf_filter plugin too.
+class UrlValidator
   BLOCKED_HOSTS = %w[localhost].freeze
 
   def self.safe?(url)
@@ -49,8 +42,7 @@ class UrlValidator
   def private_ip?(host)
     return false unless host
 
-    ip = IPAddr.new(host)
-    PRIVATE_RANGES.any? { |range| range.include?(ip) }
+    HTTPX::Plugins::SsrfFilter.unsafe_ip_address?(IPAddr.new(host))
   rescue IPAddr::InvalidAddressError
     false
   end

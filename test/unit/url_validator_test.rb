@@ -62,6 +62,21 @@ class UrlValidatorTest < Minitest::Test
     refute UrlValidator.safe?("https:///")
   end
 
+  def test_blocks_names_resolving_to_reserved_addresses
+    %w[100.64.0.1 198.18.0.1 224.0.0.1 :: ::ffff:127.0.0.1 64:ff9b::7f00:1 ff02::1].each do |address|
+      resolving_to(address) { refute UrlValidator.safe?("http://rebind.example"), address }
+    end
+    resolving_to("8.8.8.8", "2606:4700::1111") { assert UrlValidator.safe?("http://public.example") }
+  end
+
+  def resolving_to(*addresses)
+    original = Resolv.method(:getaddresses)
+    Resolv.define_singleton_method(:getaddresses) { |_| addresses }
+    yield
+  ensure
+    Resolv.define_singleton_method(:getaddresses, original)
+  end
+
   def test_blocks_cloud_metadata_ips
     refute UrlValidator.safe?("http://169.254.169.254")
   end
