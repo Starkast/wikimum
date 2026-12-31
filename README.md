@@ -66,7 +66,6 @@ API_SOCKET=tmp/api.sock # where the web workers reach bin/api
 API_CLIENT_USER= # the web workers' user, when bin/api runs as another
 SESSION_SECRET= # generate with: ruby -rsecurerandom -e 'p SecureRandom.hex(32)'
 # Production
-SENTRY_DSN=
 # Development
 REDIRECT_TO_HTTPS=1 # redirect http:// to https://
 # Tests
