@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../lib/app"
+require_relative "../lib/services/error_log"
 require_relative "../lib/services/sandbox"
 
 # Workers come from WEB_CONCURRENCY, default 0 (single mode). In cluster mode
@@ -21,12 +22,15 @@ if App.localhost_ssl?
   ssl_bind "0.0.0.0", App.ssl_port
 end
 
-lowlevel_error_handler do |ex, _env, status|
+lowlevel_error_handler do |ex, env, status|
   if App.test_lowlevel_error_handler?
     puts "puma lowlevel_error_handler ran with exception=#{ex.inspect}"
   end
 
-  next [status, {}, ["Bad request\n"]] if status < 500
+  # 501 is for methods and encodings Puma doesn't know
+  next [status, {}, ["Bad request\n"]] unless status == 500
+
+  ErrorLog.write(ex, env)
 
   [status, {}, ["An error has occurred, and engineers have been informed.\n"]]
 end

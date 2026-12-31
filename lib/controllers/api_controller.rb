@@ -9,6 +9,8 @@ class ApiController < Sinatra::Base
   # Form encoded bodies are consumed by Sinatra's params parsing
   CONTENT_TYPES = %w(text/markdown text/plain).freeze
 
+  set :dump_errors, false # ErrorLog does it
+
   helpers do
     def bearer_token
       request.env["HTTP_AUTHORIZATION"].to_s[/\ABearer (\S+)\z/, 1]
