@@ -108,9 +108,11 @@ Manually:
 04:30 Stockholm time. You can also run it from the Actions tab on `main`.
 
 It runs `bundle outdated --parseable` and `arbitre update --freeze` and
-lists findings in one **Dependency updates** issue. It closes the issue
-when both checks are clean and reopens it when updates return. A failed
-scan leaves the previous report intact.
+lists findings in one **Dependency updates** issue. After the first report,
+each run posts one comment listing newly available versions, even if an
+action appears in multiple workflows. The issue closes when both checks
+are clean and reopens when updates return. A failed scan leaves the
+previous report intact.
 
 The report only checks for updates. When updating gems, commit the matching
 archives in `vendor/cache` with the lockfile. Keep GitHub Actions pinned to
