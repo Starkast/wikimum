@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { extractBareUrls, escapeMarkdownLinkText } = require('../../public/javascripts/link_titles.js');
+const { extractBareUrls, escapeMarkdownLinkText, linkBareUrl } = require('../../public/javascripts/link_titles.js');
 
 test('extracts simple URL', () => {
   const content = 'Check out https://example.com for more info';
@@ -86,4 +86,45 @@ test('replaces newlines with spaces', () => {
 test('handles title with mixed special chars', () => {
   const title = 'Test [1] with\\slash\nand newline';
   assert.strictEqual(escapeMarkdownLinkText(title), 'Test \\[1\\] with\\\\slash and newline');
+});
+
+test('ignores URLs in the text of markdown links', () => {
+  const content = '[https://example.com](https://example.com) and [![Alt](https://example.com/a.png)](https://example.org)';
+  assert.deepStrictEqual(extractBareUrls(content), []);
+});
+
+test('ignores the URL of a link with brackets in its text', () => {
+  assert.deepStrictEqual(extractBareUrls('[a [b] c](https://example.com)'), []);
+});
+
+test('ignores links to URLs with parentheses', () => {
+  assert.deepStrictEqual(extractBareUrls('[https://example.com/a_(b)](https://example.com/a_(b))'), []);
+});
+
+test('links every bare occurrence of a URL', () => {
+  const content = 'https://example.com, [Old](https://example.com) (https://example.com)';
+  assert.strictEqual(
+    linkBareUrl(content, 'https://example.com', 'New'),
+    '[New](https://example.com), [Old](https://example.com) ([New](https://example.com))'
+  );
+});
+
+test('leaves URLs that only start the same alone', () => {
+  const content = 'https://example.com\nhttps://example.com/page\nhttps://example.com.au';
+  assert.strictEqual(
+    linkBareUrl(content, 'https://example.com', 'Home'),
+    '[Home](https://example.com)\nhttps://example.com/page\nhttps://example.com.au'
+  );
+});
+
+test('keeps dollar signs in titles', () => {
+  assert.strictEqual(linkBareUrl('https://example.com', 'https://example.com', "$& $1 $' $$"), "[$& $1 $' $$](https://example.com)");
+});
+
+test('leaves URLs in titles alone', () => {
+  const content = linkBareUrl('https://a.example https://b.example', 'https://a.example', 'About https://b.example [b]');
+  assert.strictEqual(
+    linkBareUrl(content, 'https://b.example', 'B'),
+    '[About https://b.example \\[b\\]](https://a.example) [B](https://b.example)'
+  );
 });
