@@ -43,6 +43,7 @@ module Sandbox
 
   # Returns whether the process is confined. It can't be undone.
   def confine(promises:, paths:)
+    load_encodings
     return false unless supported?
 
     if ENV["SANDBOX"] == "off"
@@ -61,6 +62,17 @@ module Sandbox
   rescue LoadError
     App.log.warn class: name, method: __method__, error: "Not confined, install the openbsd gem group"
     false
+  end
+
+  # Ruby loads encodings and how to convert them when they're first used, which
+  # fails once confined
+  def load_encodings
+    Encoding.name_list.each { |name| Encoding.find(name) }
+    Encoding.list.each do |encoding|
+      Encoding::Converter.new(encoding, Encoding::UTF_8)
+    rescue Encoding::ConverterNotFoundError
+      next
+    end
   end
 
   def supported?

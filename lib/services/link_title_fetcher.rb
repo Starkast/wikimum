@@ -12,11 +12,9 @@ class LinkTitleFetcher
 
   TITLE_PATTERN = %r{<title[^>]*>([^<]+)</title>}i
 
-  # Ruby loads encodings when they're first used, which fails once confined
+  # What's loaded when it's first used, which fails once confined
   def self.preload
     new.http
-    Encoding.name_list.each { |name| Encoding.find(name) }
-    Encoding::Converter.new(Encoding::Windows_1252, Encoding::UTF_8)
   end
 
   def initialize(http: nil, log: nil, validator: UrlValidator, timeout: TOTAL_TIMEOUT)
