@@ -8,10 +8,11 @@ class JsonServer
   READ_TIMEOUT = 5
   STOP_TIMEOUT = 15
 
-  def initialize(path, log:, threads: 8, &handler)
+  def initialize(path, log:, threads: 8, allowed_uid: nil, &handler)
     @path = path
     @log = log
     @threads = threads
+    @allowed_uid = allowed_uid
     @handler = handler
     @stop_reader, @stop_writer = IO.pipe
   end
@@ -55,6 +56,8 @@ class JsonServer
   end
 
   def answer(socket)
+    return unless allowed?(socket)
+
     socket.timeout = READ_TIMEOUT
     line = socket.gets("\n", MAX_REQUEST)
     return unless line
@@ -64,6 +67,14 @@ class JsonServer
     @log.warn class: self.class.name, method: __method__, error: e.class, message: e.message
   ensure
     socket.close
+  end
+
+  def allowed?(socket)
+    uid, = socket.getpeereid
+    return true if [nil, uid].include?(@allowed_uid)
+
+    @log.warn class: self.class.name, method: __method__, uid: uid, error: "Not allowed"
+    false
   end
 
   def reply_to(line)
