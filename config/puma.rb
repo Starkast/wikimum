@@ -39,6 +39,7 @@ before_fork do
 end
 
 # Workers handle the requests, the master has to fork new ones
-before_worker_boot do
+before_worker_boot do |index|
+  Process.setproctitle("wikimum: web #{index}")
   Sandbox.confine_web
 end
