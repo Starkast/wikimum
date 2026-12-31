@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "nio" # Puma does it in the workers, which fails once they're confined
+
 require_relative "../lib/app"
 require_relative "../lib/services/error_log"
 require_relative "../lib/services/request_log"

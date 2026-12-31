@@ -13,6 +13,12 @@ loader.push_dir(File.expand_path('../lib', __dir__))
 loader.collapse(File.expand_path('../lib/services', __dir__))
 loader.collapse(File.expand_path('../lib/models', __dir__))
 loader.collapse(File.expand_path('../lib/controllers', __dir__))
+# What the web workers don't use
+%w[
+  broken_app maintenance_mode_app
+  services/authorized_user services/github_login services/json_server
+  services/link_title_fetcher services/request_log services/url_validator
+].each { |file| loader.do_not_eager_load(File.expand_path("../lib/#{file}.rb", __dir__)) }
 loader.enable_reloading if App.development?
 loader.setup
 
@@ -39,3 +45,7 @@ if App.development?
 end
 
 App.db = DB
+
+# What's loaded when it's first used, which fails once the web workers are confined
+loader.eager_load
+Markup.to_html("*")
