@@ -93,6 +93,7 @@ DATABASE_URL=postgres://
 GITHUB_BASIC_CLIENT_ID=
 GITHUB_BASIC_SECRET_ID=
 PGGSSENCMODE=disable # https://github.com/ged/ruby-pg/issues/311#issuecomment-1609970533
+FETCH_SOCKET=tmp/fetch.sock # where the web workers reach bin/fetch
 SESSION_SECRET= # generate with: ruby -rsecurerandom -e 'p SecureRandom.hex(32)'
 # Production
 SENTRY_DSN=
@@ -149,9 +150,53 @@ When CI passes on `main`, the commit is deployed to the OpenBSD VM on Biff (`dep
 
 ### Sandbox
 
-On OpenBSD, Puma's workers confine themselves with [pledge(2)](https://man.openbsd.org/pledge.2) and [unveil(2)](https://man.openbsd.org/unveil.2) before they handle requests, see `Sandbox`. They can read the app, its gems and Ruby, write temporary files and reach PostgreSQL and the network, but not see any other files or run programs. A new feature that needs more has to be allowed there.
+The app is made of processes that can do as little as possible, so one that's taken over isn't worth much:
+
+| Title in `ps` | What it does | Service |
+| --- | --- | --- |
+| `puma … [wikimum]` | Starts the web workers again if they exit | `wikimum` |
+| `wikimum: web <n>` | Answers requests | `wikimum` |
+| `wikimum: fetch` | Fetches link titles for the web workers, with no secrets or database, as a user of its own | `wikimum_fetch` |
+
+On OpenBSD, the web workers and `bin/fetch` confine themselves with [pledge(2)](https://man.openbsd.org/pledge.2) and [unveil(2)](https://man.openbsd.org/unveil.2) before they handle requests, see `Sandbox`. The workers can read the app, its gems and Ruby, write temporary files and reach PostgreSQL and the network, but not see any other files or run programs. `bin/fetch` can't write files either, or load more code. A new feature that needs more has to be allowed there.
 
 It needs cluster mode (`WEB_CONCURRENCY`) and the `pledge` gem, which is only installed with `BUNDLE_WITH=openbsd`. Without the gem, or on other systems, the app runs unconfined.
+
+`bin/fetch` listens on the Unix socket in `FETCH_SOCKET`, `tmp/fetch.sock` by default. Each connection is a line of JSON each way, see `JsonServer`.
+
+#### Debugging
+
+Start with what's running and what it logged. `pU` in `STAT` means pledged and unveiled:
+
+    ps -axwwo pid,user,stat,pledge,command | grep "[r]uby:"
+    rcctl ls failed
+    grep wikimum_fetch /var/log/daemon | tail
+
+A process logs `class=Sandbox method=confine` with its promises when it's confined. After that, what isn't allowed fails with an error instead of killing the process:
+
+| Error | Means | Fix |
+| --- | --- | --- |
+| `Errno::ENOSYS`, "Function not implemented" | A promise is missing | `*_PROMISES` |
+| `Errno::ENOENT` for a file that exists | The path isn't unveiled | `*_PATHS` |
+| `Errno::EACCES` for a file the user can read | It's unveiled with fewer permissions, like `r` | `*_PATHS` |
+| `LoadError`, "Can't map ELF object" | `bin/fetch` loads code late | Load it before `confine_fetch` |
+
+To see which system call it was, trace the process while repeating what fails:
+
+    ktrace -i -p <pid>     # ktrace -c stops it
+    kdump | grep -B3 -E "errno (2|13|78)|PLDG"
+
+`PLDG` names the missing promise. `NAMI` is the path, and some that don't exist are normal, like in `/etc/ssl/certs`.
+
+To ask `bin/fetch` without the wiki in between, or stand in for it while it's stopped:
+
+    echo '{"url":"https://example.com/"}' | nc -U -w 20 /var/wikimum_fetch/fetch.sock
+
+Link titles failing with "Can't fetch titles right now" means the web workers got no answer from `bin/fetch`, and they log why with `class=LinkTitleClient`. Any other error came from it, and is in its log.
+
+To rule the sandbox out, set `SANDBOX=off` in the service's environment file and restart it. It logs `Not confined`. Remove it again afterwards.
+
+#### Tests
 
 CI's `openbsd` job runs the tests confined, with `bin/ci-openbsd`. It takes Ruby and the Rust gems from pkg.starkast.net, so a new Ruby has to be packaged there first. A gem that isn't is built, which takes a while.
 

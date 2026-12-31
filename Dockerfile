@@ -61,4 +61,4 @@ RUN chown -R $APPUSER:$APPUSER log tmp
 USER 1000:1000
 
 # Start the server by default, this can be overwritten at runtime
-CMD bin/start
+CMD ["bin/start"]
