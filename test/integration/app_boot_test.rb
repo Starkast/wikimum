@@ -17,13 +17,12 @@ class AppBootTest < Minitest::Test
     worker_line.match(regexp)[:command]
   end
 
+  # App.ssl_port is 1000 lower, and ports below 1024 need root
   def random_free_port(host: "127.0.0.1")
-    server = TCPServer.new(host, 0)
-    port   = server.addr[1]
-
-    port
-  ensure
-    server&.close
+    loop do
+      port = TCPServer.open(host, 0) { |server| server.addr[1] }
+      return port if port >= 2024
+    end
   end
 
   def get_http_response(host: "localhost", port:)
