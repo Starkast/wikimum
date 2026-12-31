@@ -40,6 +40,26 @@ function linkBareUrl(content, url, title) {
   });
 }
 
+// Calls work, which returns a promise, with each item and never more than limit
+// at a time. Stops starting new ones once a promise resolves to false.
+async function eachConcurrently(items, limit, work) {
+  var next = 0;
+  var stopped = false;
+
+  async function run() {
+    while (!stopped && next < items.length) {
+      if (await work(items[next++]) === false) stopped = true;
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { extractBareUrls: extractBareUrls, escapeMarkdownLinkText: escapeMarkdownLinkText, linkBareUrl: linkBareUrl };
+  module.exports = {
+    eachConcurrently: eachConcurrently,
+    escapeMarkdownLinkText: escapeMarkdownLinkText,
+    extractBareUrls: extractBareUrls,
+    linkBareUrl: linkBareUrl
+  };
 }
