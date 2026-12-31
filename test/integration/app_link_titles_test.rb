@@ -72,24 +72,6 @@ class AppLinkTitlesTest < Minitest::Test
     response = JSON.parse(last_response.body)
     assert_equal "Connection refused", response["error"]
   end
-
-  def test_link_title_blocks_private_ip
-    ensure_logged_in_user(@user)
-
-    post "/link-title", url: "http://192.168.1.1"
-
-    assert_equal 400, last_response.status
-    assert_equal "Invalid URL", last_response.body
-  end
-
-  def test_link_title_blocks_localhost
-    ensure_logged_in_user(@user)
-
-    post "/link-title", url: "http://localhost:8080"
-
-    assert_equal 400, last_response.status
-    assert_equal "Invalid URL", last_response.body
-  end
 end
 
 class MockFetcher

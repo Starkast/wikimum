@@ -77,7 +77,7 @@ class LinkTitleFetcherTest < Minitest::Test
   def test_connection_to_private_address_is_refused
     WebMock.allow_net_connect!
     server = TCPServer.new("127.0.0.1", 0)
-    fetcher = LinkTitleFetcher.new(log: MockLog.new)
+    fetcher = LinkTitleFetcher.new(log: MockLog.new, validator: AnyUrl)
 
     result = fetcher.fetch_title("http://127.0.0.1:#{server.addr[1]}/")
 
@@ -86,6 +86,28 @@ class LinkTitleFetcherTest < Minitest::Test
   ensure
     server&.close
     WebMock.disable_net_connect!
+  end
+
+  def test_invalid_urls_are_not_fetched
+    http = MockHttp.new(error: "fetched")
+
+    ["http://192.168.1.1", "http://localhost", "ftp://example.com", "nope", ""].each do |url|
+      result = LinkTitleFetcher.new(http: http, log: MockLog.new).fetch_title(url)
+
+      assert_equal "Invalid URL", result[:error], url
+    end
+  end
+
+  def test_gives_up_on_slow_hosts
+    slow_lookup = Module.new { def self.safe?(_url) = sleep }
+    slow_host = Class.new { def get(*, **) = sleep }.new
+
+    [
+      LinkTitleFetcher.new(log: MockLog.new, validator: slow_lookup, timeout: 0.05),
+      LinkTitleFetcher.new(http: slow_host, log: MockLog.new, validator: AnyUrl, timeout: 0.05),
+    ].each do |fetcher|
+      assert_equal "Took more than 0.05 seconds", fetcher.fetch_title("https://example.com")[:error]
+    end
   end
 
   def test_fetch_title_connection_error
@@ -97,6 +119,14 @@ class LinkTitleFetcherTest < Minitest::Test
     assert_equal "https://example.com", result[:url]
     assert_nil result[:title]
     assert_equal "connection refused", result[:error]
+  end
+
+  def test_errors_are_always_utf8
+    http = MockHttp.new(error: StandardError.new("invalid header \xFF".b))
+
+    result = LinkTitleFetcher.new(http: http, log: MockLog.new).fetch_title("https://example.com")
+
+    assert_equal "invalid header \uFFFD", JSON.parse(result.to_json)["error"]
   end
 
   def test_follows_redirect_to_safe_url
@@ -148,6 +178,10 @@ class LinkTitleFetcherTest < Minitest::Test
 
     assert_equal "Too many redirects", result[:error]
   end
+end
+
+module AnyUrl
+  def self.safe?(_url) = true
 end
 
 class MockLog

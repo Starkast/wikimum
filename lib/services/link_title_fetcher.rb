@@ -2,17 +2,21 @@
 
 require 'httpx'
 require 'cgi/escape'
+require 'timeout'
 
 class LinkTitleFetcher
   MAX_BYTES = 512 * 1024
   TIMEOUT = 3
+  TOTAL_TIMEOUT = 10
   MAX_REDIRECTS = 3
 
   TITLE_PATTERN = %r{<title[^>]*>([^<]+)</title>}i
 
-  def initialize(http: nil, log: nil)
+  def initialize(http: nil, log: nil, validator: UrlValidator, timeout: TOTAL_TIMEOUT)
     @http = http
     @log = log
+    @validator = validator
+    @timeout = timeout
   end
 
   def http
@@ -26,6 +30,17 @@ class LinkTitleFetcher
   end
 
   def fetch_title(url)
+    Timeout.timeout(@timeout, nil, "Took more than #{@timeout} seconds") { fetch(url) }
+  rescue StandardError => e
+    log.error class: self.class.name, method: __method__, url: url, error: e.class, message: e.message
+    { url: url, error: e.message.dup.force_encoding(Encoding::UTF_8).scrub }
+  end
+
+  private
+
+  def fetch(url)
+    return { url: url, error: "Invalid URL" } unless @validator.safe?(url)
+
     current_url = url
     redirects = 0
 
@@ -40,21 +55,16 @@ class LinkTitleFetcher
         return { url: url, error: "Missing redirect location" } unless location
 
         current_url = resolve_redirect(current_url, location)
-        unless UrlValidator.safe?(current_url)
+        unless @validator.safe?(current_url)
           log.warn class: self.class.name, method: __method__, url: url, redirect: current_url, error: "Redirect blocked"
           return { url: url, error: "Redirect to blocked URL" }
         end
         next
       end
 
-      return extract_title(url, current_url, response)
+      return extract_title(url, response)
     end
-  rescue StandardError => e
-    log.error class: self.class.name, method: __method__, url: url, error: e.class, message: e.message
-    { url: url, error: e.message }
   end
-
-  private
 
   def redirect?(status)
     [301, 302, 303, 307, 308].include?(status)
@@ -64,7 +74,7 @@ class LinkTitleFetcher
     URI.join(base_url, location).to_s
   end
 
-  def extract_title(original_url, current_url, response)
+  def extract_title(original_url, response)
     buffer = "".b
     response.each do |chunk|
       buffer << chunk
