@@ -105,6 +105,13 @@ class AppBootTest < Minitest::Test
     end
   end
 
+  # Only bin/fetch and bin/api make requests
+  def test_web_workers_have_no_http_client
+    script = 'require "rack/builder"; Rack::Builder.parse_file("config.ru"); print defined?(HTTPX).inspect'
+
+    assert_equal "nil", IO.popen([RbConfig.ruby, "-W0", "-rbundler/setup", "-e", script], &:read).lines.last
+  end
+
   def test_app_development_boot
     port = random_free_port
     options = {
