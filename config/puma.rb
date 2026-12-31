@@ -2,6 +2,7 @@
 
 require_relative "../lib/app"
 require_relative "../lib/services/error_log"
+require_relative "../lib/services/request_log"
 require_relative "../lib/services/sandbox"
 
 # Workers come from WEB_CONCURRENCY, default 0 (single mode). In cluster mode

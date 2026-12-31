@@ -110,6 +110,19 @@ class AppBootTest < Minitest::Test
   end
 
   # Workers are confined on OpenBSD, see Sandbox
+  def test_requests_are_logged_without_query_string
+    port = random_free_port
+    env = mandatory_env(port:).merge("PUMA_LOG_REQUESTS" => "1")
+    options = { timeout: 5, wait_for: /Listening on http:/, env: }
+
+    WaitForIt.new(command_from_procfile, options) do |spawn|
+      Net::HTTP.get_response("localhost", "/authorize/callback?code=secret&state=x", port)
+
+      assert spawn.wait(%r{"GET /authorize/callback HTTP/1\.1" \d{3} }), spawn.log.read
+      refute_includes spawn.log.read, "secret"
+    end
+  end
+
   def test_app_cluster_mode
     port = random_free_port
     options = { timeout: 5, wait_for: /Worker 0 .*booted/, env: { WEB_CONCURRENCY: 1 }.merge(mandatory_env(port:)) }
