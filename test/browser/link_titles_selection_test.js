@@ -243,4 +243,52 @@ describe('Link titles selection feature', { timeout: 30000 }, () => {
       '[Repeated Title](https://repeated.example.com) first\n[Repeated Title](https://repeated.example.com) second'
     );
   });
+
+  test('fetches a few at a time and says how many had no title', async () => {
+    await page.goto(`${TEST_URL}/_new`);
+    await page.waitForSelector('#page-content');
+
+    await page.evaluate(() => {
+      const urls = Array.from({ length: 10 }, (_, i) => `https://example.com/${i}`);
+      document.getElementById('page-content').value = ['https://example.com', ...urls].join('\n');
+      window.running = 0;
+      window.most = 0;
+      window.fetch = async (_url, options) => {
+        const url = options.body.get('url');
+        window.most = Math.max(window.most, ++window.running);
+        await new Promise((resolve) => setTimeout(resolve, Math.random() * 50));
+        window.running--;
+        const answer = url.endsWith('/3') ? { url, error: 'No title found' } : { url, title: `Title of ${url.slice(19) || 'home'}` };
+        return { ok: true, headers: { get: () => 'application/json' }, json: async () => answer };
+      };
+    });
+
+    await page.click('#link-titles-btn');
+    await page.waitForFunction(
+      () => document.getElementById('link-titles-status').textContent === '1 utan titel',
+      { timeout: 5000 }
+    );
+
+    const lines = (await page.$eval('#page-content', el => el.value)).split('\n');
+    assert.strictEqual(lines[0], '[Title of home](https://example.com)');
+    assert.strictEqual(lines[3], '[Title of /2](https://example.com/2)');
+    assert.strictEqual(lines[4], 'https://example.com/3');
+    assert.strictEqual(await page.evaluate(() => window.most), 4);
+  });
+
+  test('says so when logged out', async () => {
+    await page.goto(`${TEST_URL}/_new`);
+    await page.waitForSelector('#page-content');
+
+    await page.evaluate(() => {
+      document.getElementById('page-content').value = 'https://example.com';
+      window.fetch = async () => ({ ok: true, headers: { get: () => 'text/html' } });
+    });
+
+    await page.click('#link-titles-btn');
+    await page.waitForFunction(
+      () => document.getElementById('link-titles-status').textContent === 'Fel: ej inloggad?',
+      { timeout: 5000 }
+    );
+  });
 });

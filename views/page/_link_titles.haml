@@ -8,6 +8,7 @@
 
 :javascript
   var linkTitlesProcessing = false;
+  var LINK_TITLES_AT_ONCE = 4;
 
   async function fetchLinkTitles() {
     if (linkTitlesProcessing) return;
@@ -35,42 +36,57 @@
     btn.style.pointerEvents = 'none';
     btn.style.opacity = '0.5';
 
-    for (var i = 0; i < urls.length; i++) {
-      var url = urls[i];
-      status.textContent = (i + 1) + '/' + urls.length;
+    var done = 0;
+    var missing = 0;
+    var loggedOut = false;
+    status.textContent = '0/' + urls.length;
 
+    await eachConcurrently(urls, LINK_TITLES_AT_ONCE, async function(url) {
       try {
-        var formData = new FormData();
-        formData.append('url', url);
-
-        var response = await fetch('/link-title', {
-          method: 'POST',
-          headers: { 'X-CSRF-Token': csrfToken() },
-          body: formData
-        });
-
-        var contentType = response.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) {
-          status.textContent = 'Fel: ej inloggad?';
-          break;
+        var title = await fetchLinkTitle(url);
+        if (title === null) {
+          loggedOut = true;
+          return false;
         }
-
-        if (response.ok) {
-          var data = await response.json();
-          if (data.error) {
-            console.error('Error fetching title for', url, data.error);
-          } else if (data.title) {
-            textarea.value = linkBareUrl(textarea.value, url, data.title);
-          }
+        if (title) {
+          textarea.value = linkBareUrl(textarea.value, url, title);
+        } else {
+          missing++;
         }
       } catch (err) {
         console.error('Error fetching title for', url, err);
+        missing++;
       }
-    }
+      done++;
+      status.textContent = done + '/' + urls.length;
+    });
 
     textarea.dispatchEvent(new Event('keyup', { bubbles: true }));
-    status.textContent = '';
+    if (loggedOut) {
+      status.textContent = 'Fel: ej inloggad?';
+    } else {
+      status.textContent = missing ? missing + ' utan titel' : '';
+    }
     btn.style.pointerEvents = '';
     btn.style.opacity = '';
     linkTitlesProcessing = false;
+  }
+
+  // Resolves to null when the answer isn't JSON, like the login page
+  async function fetchLinkTitle(url) {
+    var formData = new FormData();
+    formData.append('url', url);
+
+    var response = await fetch('/link-title', {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken() },
+      body: formData
+    });
+
+    var contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return null;
+
+    var data = await response.json();
+    if (data.error) console.error('Error fetching title for', url, data.error);
+    return data.title || '';
   }

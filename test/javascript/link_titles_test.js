@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { extractBareUrls, escapeMarkdownLinkText, linkBareUrl } = require('../../public/javascripts/link_titles.js');
+const { eachConcurrently, extractBareUrls, escapeMarkdownLinkText, linkBareUrl } = require('../../public/javascripts/link_titles.js');
 
 test('extracts simple URL', () => {
   const content = 'Check out https://example.com for more info';
@@ -127,4 +127,49 @@ test('leaves URLs in titles alone', () => {
     linkBareUrl(content, 'https://b.example', 'B'),
     '[About https://b.example \\[b\\]](https://a.example) [B](https://b.example)'
   );
+});
+
+test('works on a few items at a time', async () => {
+  const seen = [];
+  let running = 0;
+  let most = 0;
+
+  await eachConcurrently([1, 2, 3, 4, 5, 6, 7], 3, async (item) => {
+    most = Math.max(most, ++running);
+    await new Promise(setImmediate);
+    seen.push(item);
+    running--;
+  });
+
+  assert.deepStrictEqual(seen.sort(), [1, 2, 3, 4, 5, 6, 7]);
+  assert.strictEqual(most, 3);
+});
+
+test('a slow item only holds up itself', async () => {
+  const seen = [];
+  let finishSlow;
+  const slow = new Promise((resolve) => { finishSlow = resolve; });
+
+  await eachConcurrently(['slow', 'a', 'b', 'c'], 2, async (item) => {
+    if (item === 'slow') await slow;
+    seen.push(item);
+    if (item === 'c') finishSlow();
+  });
+
+  assert.deepStrictEqual(seen, ['a', 'b', 'c', 'slow']);
+});
+
+test('stops when told to', async () => {
+  const seen = [];
+
+  await eachConcurrently([1, 2, 3, 4, 5], 2, async (item) => {
+    seen.push(item);
+    return item !== 2;
+  });
+
+  assert.ok(!seen.includes(5), seen.join());
+});
+
+test('does nothing without items', async () => {
+  await eachConcurrently([], 4, () => assert.fail());
 });
