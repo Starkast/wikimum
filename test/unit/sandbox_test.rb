@@ -6,6 +6,7 @@ require "tempfile"
 
 require_relative "../test_helper"
 require_relative "../../lib/app"
+require_relative "../../lib/services/logfmt_logger"
 require_relative "../../lib/services/sandbox"
 
 class SandboxTest < Minitest::Test
@@ -69,5 +70,11 @@ class SandboxTest < Minitest::Test
       },
       results
     )
+  end
+
+  def test_can_be_turned_off_to_find_problems
+    ClimateControl.modify(SANDBOX: "off") do
+      refute Sandbox.confine_web
+    end
   end
 end

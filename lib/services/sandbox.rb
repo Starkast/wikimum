@@ -35,12 +35,18 @@ module Sandbox
   def confine(promises:, paths:)
     return false unless supported?
 
+    if ENV["SANDBOX"] == "off"
+      App.log.warn class: name, method: __method__, message: "Not confined, SANDBOX=off"
+      return false
+    end
+
     require "pledge"
     require "unveil"
 
     # unveil first, pledging without the unveil promise locks it
     Pledge.unveil(paths)
     Pledge.pledge(promises)
+    App.log.info class: name, method: __method__, pid: Process.pid, promises: promises
     true
   rescue LoadError
     App.log.warn class: name, method: __method__, error: "Not confined, install the openbsd gem group"
@@ -52,8 +58,10 @@ module Sandbox
   end
 
   def web_paths
-    readable = [ROOT, RbConfig::CONFIG.fetch("prefix"), *Gem.path.select { File.directory?(_1) }]
+    { **code_paths, Dir.tmpdir => "rwc", **WEB_SYSTEM_PATHS }
+  end
 
-    { **readable.to_h { [_1, "r"] }, Dir.tmpdir => "rwc", **WEB_SYSTEM_PATHS }
+  def code_paths
+    [ROOT, RbConfig::CONFIG.fetch("prefix"), *Gem.path.select { File.directory?(_1) }].to_h { [_1, "r"] }
   end
 end
