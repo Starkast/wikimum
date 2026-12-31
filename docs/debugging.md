@@ -34,7 +34,7 @@ To ask `bin/fetch` without the wiki in between, or stand in for it while it's st
 
 Link titles failing with "Can't fetch titles right now" means the web workers got no answer from `bin/fetch`, and they log why with `class=LinkTitleClient`. Any other error came from it, and is in its log.
 
-Logins failing means `bin/api` isn't running or GitHub refused, and Sentry has the error. This should answer `GitHub refused: bad_verification_code`, anything else is a problem with the credentials or the network:
+Logins failing means `bin/api` isn't running or GitHub refused, and the wiki logs why with `class=ErrorLog`. This should answer `GitHub refused: bad_verification_code`, anything else is a problem with the credentials or the network:
 
     echo '{"code":"x"}' | sudo -u wikimum nc -U -w 45 /var/wikimum_api/api.sock
 

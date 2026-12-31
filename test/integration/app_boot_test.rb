@@ -74,7 +74,6 @@ class AppBootTest < Minitest::Test
 
       get_http_response(port: port)
 
-      assert spawn.wait("DEBUG -- sentry: ** [Sentry] Initializing")
       assert spawn.wait("puma lowlevel_error_handler ran")
       assert spawn.wait("at=error class=ErrorLog error=NoMethodError")
     end

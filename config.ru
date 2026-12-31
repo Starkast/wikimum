@@ -3,10 +3,6 @@
 $stdout.sync = true
 $stderr.sync = true
 
-require_relative 'config/sentry'
-
-use Sentry::Rack::CaptureExceptions
-
 require 'rack/ssl-enforcer'
 
 # Connects to the database
