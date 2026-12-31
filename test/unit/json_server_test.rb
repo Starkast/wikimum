@@ -20,8 +20,8 @@ class JsonServerTest < Minitest::Test
     FileUtils.remove_entry(@dir)
   end
 
-  def serve(threads: 2, &handler)
-    @server = JsonServer.new(@path, log: LogfmtLogger.new(@log), threads: threads, &handler)
+  def serve(threads: 2, **options, &handler)
+    @server = JsonServer.new(@path, log: LogfmtLogger.new(@log), threads: threads, **options, &handler)
     @server.listen
     @running = Thread.new { @server.run }
   end
@@ -54,6 +54,22 @@ class JsonServerTest < Minitest::Test
     serve { {} }
 
     assert_equal 0o660, File.stat(@path).mode & 0o777
+  end
+
+  def test_answers_the_allowed_user
+    serve(allowed_uid: Process.euid) { { ok: true } }
+
+    assert_equal({ ok: true }, ask)
+  end
+
+  def test_does_not_listen_to_other_users
+    asked = false
+    serve(allowed_uid: Process.euid + 1) { asked = true }
+
+    assert_raises(JsonClient::Error) { ask }
+    stop
+    refute asked
+    assert_match(/at=warn class=JsonServer method="allowed\?" uid=#{Process.euid} error="Not allowed"/, @log.string)
   end
 
   def test_replaces_the_socket_of_one_that_crashed
