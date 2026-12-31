@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Client for the wikimum bot API, see "Bots" in README.md. Needs curl and jq.
+# Client for the wikimum bot API, see docs/bots.md. Needs curl and jq.
 
 set -euo pipefail
 

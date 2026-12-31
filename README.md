@@ -2,11 +2,9 @@
 
 Next Generation Wikimum!
 
-_This application is under active development and should not be used in production yet_.
-
 ## Development
 
-These instructions assume you are using OS X.
+These instructions assume you are using macOS.
 
 Install prerequisites
 
@@ -53,37 +51,7 @@ opened, the form is shown again with the draft kept.
 
 ### Bots
 
-A bot is a program allowed to read and replace the content of one page, for
-example to keep exchange rates up to date. Create one from **Botar med
-skrivrätt** in the editor. It gets a one-time enrollment token, valid for ten
-minutes, that it exchanges for its own secret:
-
-    read -rs token
-    curl -X POST -H @<(printf 'Authorization: Bearer %s\n' "$token") https://wiki/.api/enroll
-
-Writes must name the version they are based on, taken from the `ETag` of a
-read, and are rejected with `412` if the page changed in between:
-
-    read -rs secret
-    curl -i -H @<(printf 'Authorization: Bearer %s\n' "$secret") https://wiki/.api/pages/42
-    curl -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$secret") -H 'If-Match: "<ETag>"' \
-      -H "Content-Type: text/markdown" --data-binary @page.md \
-      "https://wiki/.api/pages/42?comment=Updated%20rates"
-
-Edits are attributed to the bot and its owner. The owner and
-Starkast members can revoke it. Making a page private revokes grants issued
-to non-members, including pending enrollments. Membership is recorded at
-creation, so revoke a member's bots manually if they leave Starkast.
-
-[`contrib/wikimum-bot`](contrib/wikimum-bot) wraps this and redoes an edit
-when the page changed in between:
-
-    # Paste the enrollment token when running this command, then press Enter.
-    eval "$(contrib/wikimum-bot enroll https://wiki)"
-    export WIKIMUM_PAGE WIKIMUM_SECRET
-
-    contrib/wikimum-bot -m "Deploy" append "- $(date +%F) api v1.42"
-    contrib/wikimum-bot -m "Daily rates" edit ./render-rates
+Programs can be allowed to read and replace the content of a page, see [Bots](docs/bots.md).
 
 ### Environment variables
 
@@ -148,7 +116,7 @@ gh gem-bump --merge 860
 
 When CI passes on `main`, the commit is deployed to the OpenBSD VM on Biff (`deploy-biff.yml`), which serves https://starkast.wiki/. The workflow connects to Biff over WireGuard and deploys over SSH, with the keys and settings in the `biff` environment, see [Starkast/ansible](https://github.com/Starkast/ansible). Run `Deploy to Biff` by hand to deploy another commit, e.g. to roll back.
 
-### Sandbox
+### Processes
 
 The app is made of processes that can do as little as possible, so one that's taken over isn't worth much:
 
@@ -164,39 +132,7 @@ It needs cluster mode (`WEB_CONCURRENCY`) and the `pledge` gem, which is only in
 
 `bin/fetch` listens on the Unix socket in `FETCH_SOCKET`, `tmp/fetch.sock` by default. Each connection is a line of JSON each way, see `JsonServer`.
 
-#### Debugging
-
-Start with what's running and what it logged. `pU` in `STAT` means pledged and unveiled:
-
-    ps -axwwo pid,user,stat,pledge,command | grep "[r]uby:"
-    rcctl ls failed
-    grep wikimum_fetch /var/log/daemon | tail
-
-A process logs `class=Sandbox method=confine` with its promises when it's confined. After that, what isn't allowed fails with an error instead of killing the process:
-
-| Error | Means | Fix |
-| --- | --- | --- |
-| `Errno::ENOSYS`, "Function not implemented" | A promise is missing | `*_PROMISES` |
-| `Errno::ENOENT` for a file that exists | The path isn't unveiled | `*_PATHS` |
-| `Errno::EACCES` for a file the user can read | It's unveiled with fewer permissions, like `r` | `*_PATHS` |
-| `LoadError`, "Can't map ELF object" | `bin/fetch` loads code late | Load it before `confine_fetch` |
-
-To see which system call it was, trace the process while repeating what fails:
-
-    ktrace -i -p <pid>     # ktrace -c stops it
-    kdump | grep -B3 -E "errno (2|13|78)|PLDG"
-
-`PLDG` names the missing promise. `NAMI` is the path, and some that don't exist are normal, like in `/etc/ssl/certs`.
-
-To ask `bin/fetch` without the wiki in between, or stand in for it while it's stopped:
-
-    echo '{"url":"https://example.com/"}' | nc -U -w 20 /var/wikimum_fetch/fetch.sock
-
-Link titles failing with "Can't fetch titles right now" means the web workers got no answer from `bin/fetch`, and they log why with `class=LinkTitleClient`. Any other error came from it, and is in its log.
-
-To rule the sandbox out, set `SANDBOX=off` in the service's environment file and restart it. It logs `Not confined`. Remove it again afterwards.
-
-#### Tests
+See [Debugging in production](docs/debugging.md) when something doesn't work.
 
 CI's `openbsd` job runs the tests confined, with `bin/ci-openbsd`. It takes Ruby and the Rust gems from pkg.starkast.net, so a new Ruby has to be packaged there first. A gem that isn't is built, which takes a while.
 
