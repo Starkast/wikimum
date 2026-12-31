@@ -488,6 +488,23 @@ class AppNotLoggedInTest < Minitest::Test
     assert_includes last_response["Location"], "read:org"
   end
 
+  # What bin/api does, but in this process where GitHub can be stubbed
+  def with_login_server
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "api.sock")
+      login = GithubLogin.new
+      server = JsonServer.new(path, log: App.log) { |request| login.identify(request[:code]) }
+      server.listen
+      running = Thread.new { server.run }
+      App.login_client = LoginClient.new(path)
+      yield
+    ensure
+      App.login_client = nil
+      server&.stop
+      running&.join
+    end
+  end
+
   def test_authorize_callback
     access_token = "fake_access_token"
     user = "fake_user"
@@ -509,7 +526,7 @@ class AppNotLoggedInTest < Minitest::Test
       get "/authorize"
       state = last_response["Location"][/[?&]state=([^&]+)/, 1]
 
-      stub_request(:post, Authorize::GITHUB_OAUTH_TOKEN_URL)
+      stub_request(:post, GithubLogin::ACCESS_TOKEN_URL)
         .with(body: { client_id: client_id, client_secret: client_secret, code: code })
         .to_return(body: { access_token: access_token }.to_json)
 
@@ -521,11 +538,40 @@ class AppNotLoggedInTest < Minitest::Test
         .with(headers: github_api_headers)
         .to_return(status: 204)
 
-      get "/authorize/callback?code=#{code}&state=#{state}"
+      with_login_server { get "/authorize/callback?code=#{code}&state=#{state}" }
 
       assert_equal 302, last_response.status
       assert_equal "http://#{current_session.default_host}/", last_response["Location"]
+      assert_equal user, last_request.session[:login]
+      assert_equal({ id: 123, login: user }, last_request.session[:user_info])
+      assert_same true, last_request.session[:starkast]
+      assert_equal user, User.first(github_id: 123).login
     end
+  ensure
+    User.where(github_id: 123).delete
+  end
+
+  def test_nobody_is_logged_in_when_github_refuses
+    stub_request(:post, GithubLogin::ACCESS_TOKEN_URL).to_return_json(body: { error: "bad_verification_code" })
+    env "rack.session", { state: "ours" }
+
+    ClimateControl.modify(GITHUB_BASIC_CLIENT_ID: "id", GITHUB_BASIC_SECRET_ID: "secret") do
+      error = assert_raises(LoginClient::Error) do
+        with_login_server { get "/authorize/callback?code=old&state=ours" }
+      end
+      assert_equal "GitHub refused: bad_verification_code", error.message
+    end
+    assert_nil last_request.session[:login]
+  end
+
+  def test_nobody_is_logged_in_when_the_login_process_is_down
+    env "rack.session", { state: "ours" }
+    App.login_client = LoginClient.new("/nonexistent/api.sock")
+
+    assert_raises(JsonClient::Error) { get "/authorize/callback?code=code&state=ours" }
+    assert_nil last_request.session[:login]
+  ensure
+    App.login_client = nil
   end
 
   def test_authorize_callback_no_code

@@ -1,0 +1,27 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+require "fileutils"
+
+require_relative "../lib/app"
+require_relative "../lib/services/authorized_user"
+require_relative "../lib/services/github_login"
+require_relative "../lib/services/json_server"
+require_relative "../lib/services/sandbox"
+
+$stdout.sync = true
+Process.setproctitle("wikimum: api")
+
+GithubLogin.preload
+login = GithubLogin.new
+server = JsonServer.new(App.api_socket, log: App.log, allowed_uid: App.api_client_uid) do |request|
+  login.identify(request[:code].to_s)
+end
+
+%w[INT TERM].each { |signal| trap(signal) { server.stop } }
+
+FileUtils.mkdir_p(File.dirname(App.api_socket))
+server.listen
+Sandbox.confine_service
+server.run

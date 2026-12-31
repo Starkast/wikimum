@@ -39,13 +39,12 @@ class AuthorizeController < BaseController
       halt 403, "Invalid state"
     end
 
-    access_token = Authorize.access_token(session_code)
-    authed_user  = AuthorizedUser.new(access_token)
-    user         = Authorize.create_or_update_user(authed_user.user_info)
+    user_info, starkast = App.login_client.identify(session_code)
+    user                = Authorize.create_or_update_user(user_info)
 
-    session[:user_info] = authed_user.user_info
-    session[:login]     = authed_user.login
-    session[:starkast]  = authed_user.starkast?
+    session[:user_info] = user_info
+    session[:login]     = user_info.fetch(:login)
+    session[:starkast]  = starkast
     session[:user_id]   = user.id
 
     redirect Authorize.deconstruct_redirect_uri(request.url)

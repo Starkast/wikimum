@@ -23,5 +23,5 @@ end
 
 FileUtils.mkdir_p(File.dirname(App.fetch_socket))
 server.listen
-Sandbox.confine_fetch
+Sandbox.confine_service
 server.run

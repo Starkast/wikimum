@@ -9,8 +9,8 @@ module Sandbox
   ROOT = File.expand_path("../..", __dir__)
   POSTGRES_SOCKET = "/tmp/.s.PGSQL.5432"
 
-  # dns is for GitHub, Sentry and link titles, getpw for libpq, which looks up
-  # the user to connect as, and prot_exec for YJIT.
+  # dns is for Sentry, getpw for libpq, which looks up the user to connect as,
+  # and prot_exec for YJIT.
   # With error, what isn't promised fails instead of killing the worker and the
   # other requests it's serving.
   WEB_PROMISES = "stdio rpath wpath cpath inet unix dns getpw prot_exec error"
@@ -25,9 +25,10 @@ module Sandbox
     POSTGRES_SOCKET => "rw",
   }.freeze
 
-  FETCH_PROMISES = "stdio rpath inet unix dns error"
+  # bin/fetch and bin/api
+  SERVICE_PROMISES = "stdio rpath inet unix dns error"
 
-  FETCH_SYSTEM_PATHS = {
+  SERVICE_SYSTEM_PATHS = {
     "/etc/hosts" => "r",
     "/etc/resolv.conf" => "r",
     "/etc/ssl/cert.pem" => "r",
@@ -39,8 +40,8 @@ module Sandbox
     confine(promises: WEB_PROMISES, paths: web_paths)
   end
 
-  def confine_fetch
-    confine(promises: FETCH_PROMISES, paths: { **code_paths, **FETCH_SYSTEM_PATHS })
+  def confine_service
+    confine(promises: SERVICE_PROMISES, paths: { **code_paths, **SERVICE_SYSTEM_PATHS })
   end
 
   # Returns whether the process is confined. It can't be undone.
@@ -72,7 +73,7 @@ module Sandbox
   def web_paths
     paths = { **code_paths, Dir.tmpdir => "rwc", **WEB_SYSTEM_PATHS }
     # unveil fails if the directory is missing
-    paths[App.fetch_socket] = "rw" if File.directory?(File.dirname(App.fetch_socket))
+    [App.fetch_socket, App.api_socket].each { paths[_1] = "rw" if File.directory?(File.dirname(_1)) }
     paths
   end
 
