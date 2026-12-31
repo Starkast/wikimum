@@ -47,4 +47,16 @@ class AppErrorsTest < Minitest::Test
     end
     assert_empty @output.string
   end
+
+  def test_broken_forms_are_not_logged
+    part = "--x\r\nContent-Disposition: form-data; name=\"a\"; filename=\"a\"\r\n\r\na\r\n"
+    forms = { "" => "a", "x" * 100 => "a", "x" => "#{part * 200}--x--\r\n" }
+
+    ["/new", "/.api/enroll"].product(forms.to_a).each do |path, (boundary, body)|
+      post path, {}, "CONTENT_TYPE" => "multipart/form-data; boundary=#{boundary}", input: body
+
+      assert_equal 400, last_response.status, "#{path} #{boundary}"
+    end
+    assert_empty @output.string
+  end
 end
