@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs the dependency report on main and follows it, needs a logged in gh
+set -eu
+
+export GH_REPO=Starkast/wikimum
+export GH_PROMPT_DISABLED=1
+
+workflow=dependency-report.yml
+
+latest_run() {
+  gh run list --workflow "$workflow" --event workflow_dispatch --limit 1 \
+    --json databaseId --jq '.[0].databaseId // empty'
+}
+
+previous=$(latest_run)
+gh workflow run "$workflow" --ref main
+
+# It takes a few seconds before a dispatched run is listed
+attempts=20
+while [ "$attempts" -gt 0 ]; do
+  sleep 2
+  run=$(latest_run)
+  if [ -n "$run" ] && [ "$run" != "$previous" ]; then
+    exec gh run watch "$run" --exit-status
+  fi
+  attempts=$((attempts - 1))
+done
+
+echo "The run was dispatched but never listed, see: gh run list --repo $GH_REPO" >&2
+exit 1

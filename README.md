@@ -105,7 +105,8 @@ Manually:
 ### Dependency updates
 
 [Dependency report](.github/workflows/dependency-report.yml) runs daily at
-04:30 Stockholm time. You can also run it from the Actions tab on `main`.
+04:30 Stockholm time. Use `bin/run-dependency-report` to run it on `main` by
+hand and follow the run, it needs a logged in [`gh`](https://cli.github.com).
 
 It runs `bundle outdated --parseable` and `arbitre update --freeze` and
 lists findings in one **Dependency updates** issue. After the first report,
