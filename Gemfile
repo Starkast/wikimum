@@ -3,7 +3,7 @@
 source 'https://rubygems.org/'
 ruby file: '.ruby-version'
 
-gem 'sequel', "5.108.0"
+gem 'sequel'
 gem 'pg'
 gem 'sequel_pg', require: 'sequel'
 gem 'sinatra'

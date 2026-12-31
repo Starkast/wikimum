@@ -180,7 +180,7 @@ DEPENDENCIES
   racksh
   rake
   rubocop (~> 1.93.0)
-  sequel (= 5.108.0)
+  sequel
   sequel_pg
   sinatra
   sinatra-contrib
