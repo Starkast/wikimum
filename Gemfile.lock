@@ -120,7 +120,7 @@ GEM
     selma (0.5.4-arm64-darwin)
     selma (0.5.4-x86_64-darwin)
     selma (0.5.4-x86_64-linux)
-    sequel (5.108.0)
+    sequel (5.111.1)
       bigdecimal
     sequel_pg (1.21.0)
       pg (>= 0.18.0, != 1.2.0)
@@ -180,7 +180,7 @@ DEPENDENCIES
   racksh
   rake
   rubocop (~> 1.93.0)
-  sequel (= 5.108.0)
+  sequel (= 5.111.1)
   sequel_pg
   sinatra
   sinatra-contrib
@@ -260,7 +260,7 @@ CHECKSUMS
   selma (0.5.4-arm64-darwin) sha256=31f4fd93e69f25d11905f5e1edf76f0826e7880c5e9f0b50da65bec9148eb001
   selma (0.5.4-x86_64-darwin) sha256=9b20b8e1db9deb79e4094e2f919742f689493a3e89ef75b9ad3d7e981dab1cbe
   selma (0.5.4-x86_64-linux) sha256=e77c02976013a88b1d79a28e1496fd548ef254d077e807b7aba343e936e6f195
-  sequel (5.108.0) sha256=ae5996d1196775427916a2fa36e02f99762ead9affb8ea9b1aec2c0b16bdb3a3
+  sequel (5.111.1) sha256=0dfe8b7e2d517e195604e62a8e531b29c451ce749aabc02178828c33a95d8b06
   sequel_pg (1.21.0) sha256=b824aa94478011134ea9c073882e4bb306b81185f1413bc3ccfe2b9dfc735b1e
   sinatra (4.2.2) sha256=3a0e63c600eb65d7ad6fa0d597a9533f2870d1862cc63ab7b0f7f0ad449ad42f
   sinatra-contrib (4.2.2) sha256=3d629cfb3647e363cfca6609d0dcde63aa45db664645fe947f0eeddb9cca1620
