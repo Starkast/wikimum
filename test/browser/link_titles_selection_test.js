@@ -12,44 +12,28 @@
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
-const puppeteer = require('puppeteer-core');
+const { launchBrowser } = require('../support/browser');
 
 const TEST_URL = process.env.TEST_URL || 'http://localhost:9393';
 
+let browser;
+
+before(async () => {
+  browser = await launchBrowser();
+});
+
+after(async () => {
+  await browser?.close();
+});
+
 describe('Link titles selection feature', { timeout: 30000 }, () => {
-  let browser;
   let page;
 
   before(async () => {
-    // `--disable-dev-shm-usage` is required on GitHub Actions runners:
-    // /dev/shm there is ~64 MB, which makes Chromium crash silently during
-    // startup. The launcher then hits its 30 s "waiting for WS endpoint"
-    // timeout, exactly as we kept seeing in CI. `--disable-gpu` is the
-    // standard headless-on-Linux companion.
-    browser = await puppeteer.launch({
-      executablePath: '/usr/bin/chromium',
-      headless: true,
-      // Surface Chromium's own stderr in the test runner log so the next
-      // time it dies during startup we see the real error, not just our
-      // own launch timeout.
-      dumpio: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-      ],
-    });
     page = await browser.newPage();
 
     // Login via dev endpoint; goto follows the 302 and stores the session cookie before resolving
     await page.goto(`${TEST_URL}/authorize/dev`);
-  });
-
-  after(async () => {
-    if (browser) {
-      await browser.close();
-    }
   });
 
   test('shows "Inga URL:er" when no URLs in textarea', async () => {
