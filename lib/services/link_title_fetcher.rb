@@ -46,7 +46,10 @@ class LinkTitleFetcher
   private
 
   def fetch(url)
-    return { url: url, error: "Invalid URL" } unless @validator.safe?(url)
+    unless @validator.safe?(url)
+      log.warn class: self.class.name, method: __method__, url: url, error: "Invalid URL"
+      return { url: url, error: "Invalid URL" }
+    end
 
     current_url = url
     redirects = 0

@@ -2,7 +2,9 @@
 
 require 'json'
 require 'socket'
+require 'stringio'
 require_relative '../test_helper'
+require_relative '../../lib/services/logfmt_logger'
 require_relative '../../lib/services/url_validator'
 require_relative '../../lib/services/link_title_fetcher'
 
@@ -92,9 +94,11 @@ class LinkTitleFetcherTest < Minitest::Test
     http = MockHttp.new(error: "fetched")
 
     ["http://192.168.1.1", "http://localhost", "ftp://example.com", "nope", ""].each do |url|
-      result = LinkTitleFetcher.new(http: http, log: MockLog.new).fetch_title(url)
+      log = StringIO.new
+      result = LinkTitleFetcher.new(http: http, log: LogfmtLogger.new(log)).fetch_title(url)
 
       assert_equal "Invalid URL", result[:error], url
+      assert_match(/at=warn .*error="Invalid URL"/, log.string)
     end
   end
 
