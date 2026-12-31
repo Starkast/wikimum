@@ -31,8 +31,7 @@ class ApiController < Sinatra::Base
     end
   end
 
-  # Too many or too deeply nested parameters, Sinatra doesn't handle these
-  error(Rack::QueryParser::QueryLimitError) { halt 400, "Bad request" }
+  error(BadRequest::ERRORS) { halt 400, "Bad request" }
 
   # nginx caches pages for everyone without a session cookie and ignores
   # Cache-Control, so it would serve a bot's response to anonymous visitors.
