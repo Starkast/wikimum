@@ -53,11 +53,15 @@ class App
     end
 
     def link_title_fetcher
-      @link_title_fetcher ||= LinkTitleFetcher.new
+      @link_title_fetcher ||= LinkTitleClient.new(fetch_socket)
     end
 
     def link_title_fetcher=(fetcher)
       @link_title_fetcher = fetcher
+    end
+
+    def fetch_socket
+      ENV.fetch("FETCH_SOCKET") { File.expand_path("../tmp/fetch.sock", __dir__) }
     end
 
     # Shared by Puma threads and the Sequel pool so every thread gets a connection

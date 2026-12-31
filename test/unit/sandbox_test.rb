@@ -2,7 +2,9 @@
 
 require "etc"
 require "json"
+require "socket"
 require "tempfile"
+require "tmpdir"
 
 require_relative "../test_helper"
 require_relative "../../lib/app"
@@ -70,6 +72,63 @@ class SandboxTest < Minitest::Test
       },
       results
     )
+  end
+
+  def test_web_reaches_the_fetch_socket_even_after_a_restart
+    Dir.mktmpdir("fetch", "/var/tmp") do |dir|
+      path = File.join(dir, "fetch.sock")
+      connect = -> { attempt { UNIXSocket.new(path).close } }
+
+      ClimateControl.modify(FETCH_SOCKET: path) do
+        started, start = IO.pipe
+        confined, enter = IO.pipe
+        listening = Thread.new do
+          confined.read(1)
+          2.times do
+            server = UNIXServer.new(path)
+            start.write("x")
+            server.accept.close
+            server.close
+            File.unlink(path)
+          end
+        end
+
+        results = in_sandbox do
+          enter.write("x")
+          Array.new(2) { started.read(1) && connect.call }
+        end
+
+        listening.join
+        assert_equal %w[allowed allowed], results
+      end
+    end
+  end
+
+  def test_web_starts_without_the_fetch_directory
+    ClimateControl.modify(FETCH_SOCKET: "/nonexistent/fetch.sock") do
+      assert_equal "Errno::ENOENT", in_sandbox { attempt { UNIXSocket.new("/nonexistent/fetch.sock") } }
+    end
+  end
+
+  # A new process, as YJIT can be on in this one and aborts without prot_exec
+  def test_fetch_reaches_even_less
+    output = IO.popen([RbConfig.ruby, "-W0", File.join(__dir__, "../support/fetch_sandbox.rb")], &:read)
+
+    results = JSON.parse(output.lines.last)
+    fetched = results.delete("fetched")
+
+    fetched.each { |name, title| assert_equal "Smörgås", title, name }
+    assert_equal(
+      {
+        "write_tmp" => "Errno::ENOSYS",
+        "reach_postgres" => "Errno::ENOENT",
+        "read_passwd" => "Errno::ENOENT",
+        "listen" => "allowed",
+        "run_program" => "Errno::ENOSYS",
+        "fork" => "Errno::ENOSYS",
+      },
+      results
+    ) if OPENBSD
   end
 
   def test_can_be_turned_off_to_find_problems

@@ -25,10 +25,22 @@ module Sandbox
     POSTGRES_SOCKET => "rw",
   }.freeze
 
+  FETCH_PROMISES = "stdio rpath inet unix dns error"
+
+  FETCH_SYSTEM_PATHS = {
+    "/etc/hosts" => "r",
+    "/etc/resolv.conf" => "r",
+    "/etc/ssl/cert.pem" => "r",
+  }.freeze
+
   module_function
 
   def confine_web
     confine(promises: WEB_PROMISES, paths: web_paths)
+  end
+
+  def confine_fetch
+    confine(promises: FETCH_PROMISES, paths: { **code_paths, **FETCH_SYSTEM_PATHS })
   end
 
   # Returns whether the process is confined. It can't be undone.
@@ -58,7 +70,10 @@ module Sandbox
   end
 
   def web_paths
-    { **code_paths, Dir.tmpdir => "rwc", **WEB_SYSTEM_PATHS }
+    paths = { **code_paths, Dir.tmpdir => "rwc", **WEB_SYSTEM_PATHS }
+    # unveil fails if the directory is missing
+    paths[App.fetch_socket] = "rw" if File.directory?(File.dirname(App.fetch_socket))
+    paths
   end
 
   def code_paths

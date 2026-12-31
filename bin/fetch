@@ -1,0 +1,27 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+require "fileutils"
+
+require_relative "../lib/app"
+require_relative "../lib/services/json_server"
+require_relative "../lib/services/link_title_fetcher"
+require_relative "../lib/services/sandbox"
+require_relative "../lib/services/url_validator"
+
+$stdout.sync = true
+Process.setproctitle("wikimum: fetch")
+
+LinkTitleFetcher.preload
+fetcher = LinkTitleFetcher.new
+server = JsonServer.new(App.fetch_socket, log: App.log) do |request|
+  fetcher.fetch_title(request[:url].to_s)
+end
+
+%w[INT TERM].each { |signal| trap(signal) { server.stop } }
+
+FileUtils.mkdir_p(File.dirname(App.fetch_socket))
+server.listen
+Sandbox.confine_fetch
+server.run
