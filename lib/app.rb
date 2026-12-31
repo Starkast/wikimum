@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "etc"
 require "logger"
 require "rack/utils"
 
@@ -60,8 +61,26 @@ class App
       @link_title_fetcher = fetcher
     end
 
+    def login_client
+      @login_client ||= LoginClient.new(api_socket)
+    end
+
+    def login_client=(client)
+      @login_client = client
+    end
+
     def fetch_socket
       ENV.fetch("FETCH_SOCKET") { File.expand_path("../tmp/fetch.sock", __dir__) }
+    end
+
+    def api_socket
+      ENV.fetch("API_SOCKET") { File.expand_path("../tmp/api.sock", __dir__) }
+    end
+
+    # Who bin/api answers, in production the web workers run as another user
+    def api_client_uid
+      user = ENV.fetch("API_CLIENT_USER") { return Process.euid }
+      Etc.getpwnam(user).uid
     end
 
     # Shared by Puma threads and the Sequel pool so every thread gets a connection

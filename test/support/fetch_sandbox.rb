@@ -50,7 +50,7 @@ end
 
 LinkTitleFetcher.preload
 App.log = LogfmtLogger.new(File::NULL)
-Sandbox.confine_fetch
+Sandbox.confine_service
 
 any_url = Module.new { def self.safe?(_url) = true }
 http = LinkTitleFetcher.new.http.with(safe_private_ranges: ["127.0.0.0/8"])

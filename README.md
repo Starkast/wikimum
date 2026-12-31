@@ -58,10 +58,12 @@ Programs can be allowed to read and replace the content of a page, see [Bots](do
 ```bash
 # Development and production
 DATABASE_URL=postgres://
-GITHUB_BASIC_CLIENT_ID=
-GITHUB_BASIC_SECRET_ID=
+GITHUB_BASIC_CLIENT_ID= # for the web workers and bin/api
+GITHUB_BASIC_SECRET_ID= # only for bin/api
 PGGSSENCMODE=disable # https://github.com/ged/ruby-pg/issues/311#issuecomment-1609970533
 FETCH_SOCKET=tmp/fetch.sock # where the web workers reach bin/fetch
+API_SOCKET=tmp/api.sock # where the web workers reach bin/api
+API_CLIENT_USER= # the web workers' user, when bin/api runs as another
 SESSION_SECRET= # generate with: ruby -rsecurerandom -e 'p SecureRandom.hex(32)'
 # Production
 SENTRY_DSN=
@@ -125,12 +127,17 @@ The app is made of processes that can do as little as possible, so one that's ta
 | `puma … [wikimum]` | Starts the web workers again if they exit | `wikimum` |
 | `wikimum: web <n>` | Answers requests | `wikimum` |
 | `wikimum: fetch` | Fetches link titles for the web workers, with no secrets or database, as a user of its own | `wikimum_fetch` |
+| `wikimum: api` | Asks GitHub who is logging in, the only one with GitHub's secret, as a user of its own | `wikimum_api` |
 
-On OpenBSD, the web workers and `bin/fetch` confine themselves with [pledge(2)](https://man.openbsd.org/pledge.2) and [unveil(2)](https://man.openbsd.org/unveil.2) before they handle requests, see `Sandbox`. The workers can read the app, its gems and Ruby, write temporary files and reach PostgreSQL and the network, but not see any other files or run programs. `bin/fetch` can't write files either, or load more code. A new feature that needs more has to be allowed there.
+On OpenBSD, the web workers, `bin/fetch` and `bin/api` confine themselves with [pledge(2)](https://man.openbsd.org/pledge.2) and [unveil(2)](https://man.openbsd.org/unveil.2) before they handle requests, see `Sandbox`. The workers can read the app, its gems and Ruby, write temporary files and reach PostgreSQL and the network, but not see any other files or run programs. `bin/fetch` and `bin/api` can't write files either, or load more code. A new feature that needs more has to be allowed there.
 
 It needs cluster mode (`WEB_CONCURRENCY`) and the `pledge` gem, which is only installed with `BUNDLE_WITH=openbsd`. Without the gem, or on other systems, the app runs unconfined.
 
-`bin/fetch` listens on the Unix socket in `FETCH_SOCKET`, `tmp/fetch.sock` by default. Each connection is a line of JSON each way, see `JsonServer`.
+The web workers reach `bin/fetch` and `bin/api` on the Unix sockets in `FETCH_SOCKET` and `API_SOCKET`. Each connection is a line of JSON each way, see `JsonServer`.
+
+`bin/api` only answers one question, who a login code from GitHub is for. The web workers never see the secret or the access token, and it only listens to their user.
+
+That takes a service with its own user and environment for each, like in production. `bin/start` and `bin/dev` run everything as the same user, with the same environment.
 
 See [Debugging in production](docs/debugging.md) when something doesn't work.
 

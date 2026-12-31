@@ -9,6 +9,8 @@ set -u
 bundle exec rake db:migrate
 bundle exec bin/fetch &
 fetch=$!
+bundle exec bin/api &
+api=$!
 bundle exec puma --config config/puma.rb &
 puma=$!
 
@@ -17,6 +19,6 @@ status=0
 wait "$puma" || status=$?
 # The signal interrupts the first wait, not Puma
 while kill -0 "$puma" 2>/dev/null; do wait "$puma" || status=$?; done
-kill "$fetch" 2>/dev/null || true
-wait "$fetch" || true
+kill "$fetch" "$api" 2>/dev/null || true
+wait "$fetch" "$api" || true
 exit "$status"
