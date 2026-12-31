@@ -15,6 +15,21 @@ def section(name, lines)
   "## #{name}\n\n#{content}"
 end
 
+# Compare available versions, ignoring installed versions and line numbers.
+# Read the existing report format so the first run can reuse older issues.
+def update_targets(body)
+  body.scan(%r{<pre>(.*?)</pre>}m).flatten.flat_map do |block|
+    CGI.unescapeHTML(block).lines.filter_map do |line|
+      case line
+      when /\A(\S+) \(newest ([^,]+), installed /
+        "#{$1} #{$2}"
+      when /:\d+  (\S+) can be updated from .+ to (\S+)/
+        "#{$1} #{$2}"
+      end
+    end
+  end.uniq.sort
+end
+
 gems = File.readlines(ARGV.fetch(0), chomp: true).reject(&:empty?)
 abort "Unexpected Bundler output" unless gems.all? { |line| line.match?(/\A\S+ \(newest .+, installed .+\)\z/) }
 
@@ -42,7 +57,15 @@ end
 if issue
   exit if issue["body"] == body && issue["state"] == state
 
-  result = api("--method", "PATCH", "#{endpoint}/#{issue.fetch('number')}", "-f", "body=#{body}", "-f", "state=#{state}")
+  path = "#{endpoint}/#{issue.fetch('number')}"
+  additions = update_targets(body) - update_targets(issue.fetch("body"))
+  unless additions.empty?
+    # Post first so a failed comment leaves the previous report for retry.
+    comment = section("New dependency updates", additions)
+    api("--method", "POST", "#{path}/comments", "-f", "body=#{comment}")
+  end
+
+  result = api("--method", "PATCH", path, "-f", "body=#{body}", "-f", "state=#{state}")
 else
   result = api("--method", "POST", endpoint, "-f", "title=Dependency updates", "-f", "body=#{body}")
 end
