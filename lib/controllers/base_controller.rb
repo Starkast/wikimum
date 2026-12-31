@@ -9,6 +9,7 @@ require 'tilt/haml'
 
 class BaseController < Sinatra::Base
   set :views, -> { "views/#{self.name.downcase.sub('controller', '')}" }
+  set :dump_errors, false # ErrorLog does it
   set :haml, layout: :'/../layout', format: :html5, escape_html: true
 
   CSRF = Rack::Protection::AuthenticityToken.new(nil)

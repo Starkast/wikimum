@@ -76,6 +76,7 @@ class AppBootTest < Minitest::Test
 
       assert spawn.wait("DEBUG -- sentry: ** [Sentry] Initializing")
       assert spawn.wait("puma lowlevel_error_handler ran")
+      assert spawn.wait("at=error class=ErrorLog error=NoMethodError")
     end
   end
 
@@ -90,6 +91,21 @@ class AppBootTest < Minitest::Test
       end
 
       assert_match(%r{\AHTTP/1\.\d 400 }, response)
+    end
+  end
+
+  def test_unknown_method_is_not_logged_as_an_error
+    port = random_free_port
+    options = { timeout: 5, wait_for: /Listening on http:/, env: mandatory_env(port:) }
+
+    WaitForIt.new(command_from_procfile, options) do |spawn|
+      response = Socket.tcp("localhost", port) do |socket|
+        socket.write("FOO / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        socket.read
+      end
+
+      assert_match(%r{\AHTTP/1\.\d 501 }, response)
+      refute_includes spawn.log.read, "ErrorLog"
     end
   end
 

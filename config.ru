@@ -12,6 +12,8 @@ require 'rack/ssl-enforcer'
 # Connects to the database
 require_relative 'config/app'
 
+use ErrorLog
+
 if App.test_lowlevel_error_handler?
   require_relative "lib/broken_app"
 

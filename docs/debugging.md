@@ -2,7 +2,11 @@
 
 The processes are described in the [README](../README.md#processes).
 
-Start with what's running and what it logged. `pU` in `STAT` means pledged and unveiled:
+Requests that fail with a 500 are logged with the error, where in the code it was, and the path and user, see `ErrorLog`. The Wikimum dashboard in Grafana groups them, and new kinds are posted to Slack:
+
+    grep class=ErrorLog /var/log/daemon | tail
+
+For anything else, start with what's running and what it logged. `pU` in `STAT` means pledged and unveiled:
 
     ps -axwwo pid,user,stat,pledge,command | grep "[r]uby:"
     rcctl ls failed
