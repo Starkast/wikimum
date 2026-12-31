@@ -16,8 +16,8 @@ loader.collapse(File.expand_path('../lib/controllers', __dir__))
 # What the web workers don't use
 %w[
   broken_app maintenance_mode_app
-  services/authorized_user services/github_login services/json_server
-  services/link_title_fetcher services/request_log services/url_validator
+  services/authorized_user services/dependency_report services/github_login
+  services/json_server services/link_title_fetcher services/request_log services/url_validator
 ].each { |file| loader.do_not_eager_load(File.expand_path("../lib/#{file}.rb", __dir__)) }
 loader.enable_reloading if App.development?
 loader.setup

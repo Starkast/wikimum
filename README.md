@@ -109,9 +109,10 @@ Manually:
 hand and follow the run, it needs a logged in [`gh`](https://cli.github.com).
 
 It runs `bundle outdated --parseable` and `arbitre update --freeze` and
-lists findings in one **Dependency updates** issue. After the first report,
-each run posts one comment listing newly available versions, even if an
-action appears in multiple workflows. The issue closes when both checks
+lists findings in one **Dependency updates** issue. Gems are listed in a table
+that tells if the new version has been out for at least seven days. After the
+first report, each run posts one comment listing newly available versions, even
+if an action appears in multiple workflows. The issue closes when both checks
 are clean and reopens when updates return. A failed scan leaves the
 previous report intact.
 
