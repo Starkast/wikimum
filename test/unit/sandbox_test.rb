@@ -110,7 +110,17 @@ class SandboxTest < Minitest::Test
     end
   end
 
-  # A new process, as YJIT can be on in this one and aborts without prot_exec
+  # A new process, this one has loaded more than a web worker has
+  def test_web_loads_no_extensions_once_confined
+    output = IO.popen([RbConfig.ruby, "-W0", File.join(__dir__, "../support/web_sandbox.rb")], &:read)
+
+    assert_equal(
+      { "markup" => "<p><em>Hej</em></p>", "yaml" => 200, "form" => 303, "yjit" => false, "loaded" => [] },
+      JSON.parse(output.lines.last)
+    )
+  end
+
+  # A new process, this one can have loaded what fetch loads too late
   def test_fetch_reaches_even_less
     output = IO.popen([RbConfig.ruby, "-W0", File.join(__dir__, "../support/fetch_sandbox.rb")], &:read)
 
