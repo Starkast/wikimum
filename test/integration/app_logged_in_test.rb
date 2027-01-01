@@ -14,7 +14,7 @@ class AppLoggedInTest < Minitest::Test
   end
 
   def ensure_logged_in_user(user)
-    session = { login: user.login, user_id: user.id, starkast: true }
+    session = session_for(user)
     env "rack.session", session
     header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(session)
   end
@@ -108,7 +108,7 @@ class AppLoggedInTest < Minitest::Test
     # past expiry), not just a fresh signed empty session. Otherwise the
     # browser keeps a non-empty wikimum_session value, which keeps tripping
     # nginx's `proxy_cache_bypass $cookie_wikimum_session` on every
-    # subsequent anonymous request for up to a year (X-Cache-Status: BYPASS
+    # subsequent anonymous request (X-Cache-Status: BYPASS
     # instead of HIT).
     post "/authorize/reset"
 

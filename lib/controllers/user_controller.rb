@@ -6,7 +6,7 @@ class UserController < BaseController
   end
 
   get '/' do
-    @user = User[session.fetch(:user_id)] || User.new
+    @user = current_user
     haml :show
   end
 end

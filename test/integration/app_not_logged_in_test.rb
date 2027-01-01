@@ -34,7 +34,7 @@ class AppNotLoggedInTest < Minitest::Test
     # reference it as `$cookie_wikimum_session` for cache-bypass rules.
     # Populate the session so the cookie actually gets written — anonymous
     # GETs skip Set-Cookie now (see test_anonymous_get_does_not_set_a_session_cookie).
-    env "rack.session", { login: @user.login, user_id: @user.id, starkast: true }
+    env "rack.session", session_for(@user)
     get "/"
     cookie = last_response.headers["Set-Cookie"].to_s
     assert_match(/^wikimum_session=/, cookie,
@@ -42,7 +42,7 @@ class AppNotLoggedInTest < Minitest::Test
   end
 
   def test_anonymous_get_does_not_set_a_session_cookie
-    # Layout reads `session[:login]` via the `logged_in?` helper, which loads
+    # Layout reads `session[:user_id]` via the `logged_in?` helper, which loads
     # the session. Rack::Session::Cookie's commit logic then writes Set-Cookie
     # for every response that touched the session at all. We don't want that
     # for anonymous responses — both because there is no useful state to
@@ -387,7 +387,7 @@ class AppNotLoggedInTest < Minitest::Test
   end
 
   def test_user_logged_in
-    env "rack.session", { login: @user.login, user_id: @user.id, starkast: true }
+    env "rack.session", session_for(@user)
     get "/user"
     assert last_response.ok?
     assert_includes last_response.body, @user.email
@@ -551,7 +551,7 @@ class AppNotLoggedInTest < Minitest::Test
     assert_equal 302, last_response.status
     assert_equal "http://#{current_session.default_host}/", last_response["Location"]
     assert_equal user, last_request.session[:login]
-    assert_same true, last_request.session[:starkast]
+    assert_in_delta Time.now, last_request.session[:authenticated_at], 5
     assert_equal user, User.first(github_id: 123).login
   ensure
     User.where(github_id: 123).delete

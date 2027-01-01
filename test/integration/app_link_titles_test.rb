@@ -14,7 +14,7 @@ class AppLinkTitlesTest < Minitest::Test
   end
 
   def ensure_logged_in_user(user)
-    session = { login: user.login, user_id: user.id, starkast: true }
+    session = session_for(user)
     env "rack.session", session
     header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(session)
   end

@@ -51,7 +51,7 @@ opened, the form is shown again with the draft kept.
 
 ### Access
 
-Anyone can read, except pages marked as private (`concealed`). Everything else requires logging in with GitHub, which only members of the [Starkast](https://github.com/Starkast) organization can. Membership is checked at login.
+Anyone can read, except pages marked as private (`concealed`). Everything else requires logging in with GitHub, which only members of the [Starkast](https://github.com/Starkast) organization can. Membership is checked at login, which lasts for 30 days. Logging out ends all of the user's sessions, on other devices too.
 
 ### Bots
 

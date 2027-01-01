@@ -1,10 +1,23 @@
 # frozen_string_literal: true
 
 class User < Sequel::Model
+  SESSION_LIFETIME = 30 * 24 * 60 * 60
 
   one_to_many :pages
   one_to_many :revision
   many_to_one :owner, class: :User
+
+  def self.in_session(id, authenticated_at)
+    return unless id && authenticated_at
+    return if Time.now - authenticated_at > SESSION_LIFETIME
+
+    user = self[id]
+    user if user && (user.sessions_valid_after.nil? || authenticated_at > user.sessions_valid_after)
+  end
+
+  def end_sessions
+    update(sessions_valid_after: Time.now)
+  end
 
   def before_save
     self.created_on ||= Time.now

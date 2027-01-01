@@ -4,6 +4,7 @@ require_relative "../test_helper"
 require_relative "../integration_test_helper"
 
 # Only members can log in, but this is a session from before that was required.
+# Those don't say when the user logged in.
 class AppNonMemberTest < Minitest::Test
   include Rack::Test::Methods
 

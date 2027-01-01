@@ -25,9 +25,19 @@ class BaseController < Sinatra::Base
   error(BadRequest::ERRORS) { halt 400, "Bad request" }
 
   before do
+    # Snapshot whether the request *arrived* with a populated session so the
+    # after-filter can tell anonymous-throughout (skip the cookie, lets nginx
+    # cache) apart from emptied-this-request, e.g. by logging out (must delete
+    # the browser's cookie).
+    @session_had_real_data_on_entry = session_has_real_data?
+  end
+
+  before do
     # Route params are not extracted yet, so check the path itself
     path = Rack::Utils.unescape_path(request.path_info).dup.force_encoding(Encoding::UTF_8)
     halt 400, "Bad request" unless StorableText.all?([path, params])
+
+    session.clear if session[:login] && !logged_in?
 
     prevent_unauthorized_modifications
 
@@ -40,7 +50,7 @@ class BaseController < Sinatra::Base
   end
 
   # Don't write a session cookie back when there's nothing to persist.
-  # The layout reads `session[:login]` via `logged_in?` on every render,
+  # The layout reads `session[:user_id]` via `logged_in?` on every render,
   # which marks the session as "loaded" and would otherwise make rack-session
   # write a fresh Set-Cookie for every anonymous response. Set-Cookie blocks
   # nginx from caching the response, and there's nothing useful in the
@@ -59,31 +69,33 @@ class BaseController < Sinatra::Base
     flash.is_a?(Hash) && flash.any?
   end
 
-  before do
-    # Snapshot whether the request *arrived* with a populated session so the
-    # after-filter can tell anonymous-throughout (skip the cookie, lets nginx
-    # cache) apart from logout-this-request (must write a fresh cookie to
-    # overwrite the browser's signed login cookie — see `/authorize/reset`).
-    @session_had_real_data_on_entry = session_has_real_data?
-  end
-
   after do
     session_options = request.env["rack.session.options"]
     next unless session_options
-    next if @session_had_real_data_on_entry
     next if session_has_real_data?
 
-    session_options[:skip] = true
+    if @session_had_real_data_on_entry
+      # rack-session would still write a fresh signed `wikimum_session=<empty>`
+      # cookie on the way out, which keeps tripping
+      # `proxy_cache_bypass $cookie_wikimum_session` in nginx for every
+      # subsequent anonymous request (X-Cache-Status: BYPASS) until the cookie
+      # expires. Tell rack-session to skip the commit and write an explicit
+      # deletion cookie instead, so the browser actually drops it and
+      # post-logout requests can HIT the page cache.
+      session_options[:drop] = true
+      response.delete_cookie('wikimum_session', path: '/')
+    else
+      session_options[:skip] = true
+    end
   end
 
   helpers do
-    # Sessions from when others could log in too are still around
     def logged_in?
-      session[:login] && session[:starkast]
+      !current_user.nil?
     end
 
     def current_user
-      User[session.fetch(:user_id)]
+      @current_user ||= User.in_session(session[:user_id], session[:authenticated_at])
     end
 
     def csrf_token

@@ -23,8 +23,8 @@ class AppMarkdownTest < Minitest::Test
     @user.destroy
   end
 
-  def login_with(starkast:)
-    env "rack.session", { login: @user.login, user_id: @user.id, starkast: }
+  def login
+    env "rack.session", session_for(@user)
   end
 
   def test_page_as_markdown
@@ -50,7 +50,7 @@ class AppMarkdownTest < Minitest::Test
   end
 
   def test_missing_page_as_markdown_is_a_404_even_when_logged_in
-    login_with(starkast: true)
+    login
 
     get "/does_not_exist.md"
 
@@ -69,7 +69,7 @@ class AppMarkdownTest < Minitest::Test
 
   def test_concealed_page_as_markdown_for_starkast
     @page.update(visibility: "concealed")
-    login_with(starkast: true)
+    login
 
     get "/#{@page.slug_for_uri}.md"
 
