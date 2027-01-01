@@ -69,7 +69,7 @@ class AuthorizeController < BaseController
     redirect Authorize.deconstruct_redirect_uri(request.url)
   end
 
-  get '/reset' do
+  post '/reset' do
     drop_session
 
     redirect safe_back

@@ -189,6 +189,8 @@ ol.revision_history li { margin: 0.4em 0 0 0; }
 #login td      { padding: 0; margin: 0; }
 #footer hr     { margin-left: auto; margin-right: auto; }
 #actions form  { display: inline; }
+#login form    { display: inline; }
+#login button  { background: none; border: 0; margin: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 
 /*
  *   Scale images to fit inside layout

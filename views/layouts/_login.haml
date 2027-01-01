@@ -1,7 +1,9 @@
 %h5
   - if logged_in?
     %a{ href: '/user' }= %Q(#{current_user})
-    %a{ href: '/authorize/reset' }= %q(Logout)
+    %form{ action: '/authorize/reset', method: :post }
+      %input{ type: :hidden, name: 'authenticity_token', value: csrf_token }
+      %button Logout
   - else
     %a{ href: '/authorize' } Authorize (GitHub)
     %br
