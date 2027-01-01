@@ -105,3 +105,23 @@ test('editor switches between a live preview and safe, accurate draft changes', 
   assert.match(await page.$eval('#diff-content', el => el.textContent), /\+ \*\*Draft\*\*/);
   assert.deepEqual(errors, []);
 });
+
+test('a new page warns when the login has ended', { timeout: 30000 }, async () => {
+  const page = await browser.newPage();
+  await page.goto(`${url}/authorize/dev`);
+  await page.evaluateOnNewDocument(() => {
+    const { setInterval } = window;
+    window.setInterval = callback => setInterval(callback, 100);
+  });
+  await page.goto(`${url}/new`);
+  await page.waitForResponse(response => response.url() === `${url}/user` && response.ok());
+  assert.equal(await page.$eval('#page-changed', el => el.hidden), true);
+
+  const other = await browser.newPage();
+  await other.goto(`${url}/user`);
+  await Promise.all([other.waitForNavigation(), other.click('form[action="/authorize/reset"] button')]);
+  await other.close();
+
+  await page.waitForSelector('#page-changed:not([hidden])');
+  assert.match(await page.$eval('#page-changed', el => el.textContent), /inte längre inloggad/);
+});

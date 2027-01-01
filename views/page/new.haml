@@ -1,4 +1,6 @@
 %h1.title Skapa ny sida
+%p#page-changed{ hidden: true }
+  %span.error
 
 %form{ method: :post }
   %input{ type: :hidden, name: 'authenticity_token', value: csrf_token }
@@ -36,3 +38,5 @@
 
   %label.block{ for: 'description' } Sidbeskrivning
   %textarea#description{ name: 'description', cols: 50, rows: 3 }= @page.description
+
+%script{ src: "/javascripts/page-changes.js?#{App.cache_bust}", defer: true }
