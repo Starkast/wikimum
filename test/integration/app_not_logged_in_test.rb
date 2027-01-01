@@ -59,8 +59,8 @@ class AppNotLoggedInTest < Minitest::Test
   def test_root_sets_etag_header_for_anonymous_visitors
     get "/"
     assert last_response.ok?
-    assert_match(/-p-u\b/, last_response.headers["ETag"].to_s,
-      "anonymous ETag should end with -p-u, got #{last_response.headers["ETag"].inspect}")
+    assert_match(/-p-n\b/, last_response.headers["ETag"].to_s,
+      "anonymous ETag should end with -p-n, got #{last_response.headers["ETag"].inspect}")
   end
 
   def test_root_returns_304_when_etag_matches
@@ -144,8 +144,8 @@ class AppNotLoggedInTest < Minitest::Test
     get "/#{CGI.escape(@page.slug)}"
     assert last_response.ok?
     # Encoded suffix: -<a|p>-<s|u> = anonymous, not starkast
-    assert_match(/-p-u\b/, last_response.headers["ETag"].to_s,
-      "anonymous ETag should end with -p-u, got #{last_response.headers["ETag"].inspect}")
+    assert_match(/-p-n\b/, last_response.headers["ETag"].to_s,
+      "anonymous ETag should end with -p-n, got #{last_response.headers["ETag"].inspect}")
   end
 
   def test_page_returns_304_when_etag_matches

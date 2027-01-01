@@ -216,7 +216,7 @@ class AppConcealedPagesTest < Minitest::Test
     # returned instead of the 404.
     # Sinatra's `etag` helper wraps the value in double quotes per HTTP spec,
     # so If-None-Match must match the quoted form to actually short-circuit.
-    matching_etag = %("#{[@page.sha1, "c", "p", "u"].join("-")}")
+    matching_etag = %("#{[AppMetadata.commit, @page.sha1, "c", "p", "n"].join("-")}")
     header "If-None-Match", matching_etag
 
     get "/#{@page.slug_for_uri}"
@@ -224,14 +224,5 @@ class AppConcealedPagesTest < Minitest::Test
     refute_equal 304, last_response.status,
       "etag check must run after restrict_concealed; got 304 — auth gate bypassed"
     assert_equal 404, last_response.status
-  end
-
-  def test_etag_encodes_starkast_audience_with_s_suffix
-    login_as_starkast
-    get "/#{@page.slug_for_uri}"
-
-    assert last_response.ok?
-    assert_match(/-a-s\b/, last_response.headers["ETag"].to_s,
-      "starkast ETag should end with -a-s, got #{last_response.headers["ETag"].inspect}")
   end
 end

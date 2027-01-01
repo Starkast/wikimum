@@ -3,7 +3,7 @@
     - if logged_in?
       %li
         %a{ href: "/#{@page.slug}/edit" } Ändra
-        - if starkast? && @page.concealed?
+        - if @page.concealed?
           %span.concealed-badge Privat
 
       - unless @page.revisions.empty?

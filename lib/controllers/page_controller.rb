@@ -29,24 +29,13 @@ class PageController < BaseController
     end
 
     def restrict_concealed(page)
-      return if starkast?
-      return unless page.concealed?
-
-      if logged_in?
-        flash[:error] = "Not authorized!"
-        redirect safe_back
-      else
-        not_found_page
-      end
+      not_found_page if page.concealed? && !logged_in?
     end
 
-    # Set visibility from the form radio; concealed is starkast-only.
+    # Set visibility from the form radio.
     def apply_visibility(page)
       choice = params[:visibility]
-      return unless Page::VISIBILITIES.include?(choice)
-      return if choice == Page::CONCEALED && !starkast?
-
-      page.visibility = choice
+      page.visibility = choice if Page::VISIBILITIES.include?(choice)
     end
 
     # Halts the response with 304 before the view renders when the browser's
@@ -57,10 +46,9 @@ class PageController < BaseController
     #     etag, so without it a 304 keeps serving the old release's render.
     #   - page.sha1 — content fingerprint, recomputed in Page#before_save.
     #   - concealed flag — keeps concealed and public renders in separate cache entries.
-    #   - audience suffix (a/p for logged_in?, s/u for starkast?) — keeps
-    #     anonymous, authed-not-starkast, and starkast renders in separate
-    #     cache buckets so neither audience can receive another's body back
-    #     from a 304.
+    #   - audience suffix (a/p for logged_in?) — keeps anonymous and authed
+    #     renders in separate cache buckets so neither audience can receive
+    #     the other's body back from a 304.
     #
     # The audience suffix is defence in depth, not the access policy. Two
     # different logged-in users share the same etag but have different
@@ -73,7 +61,6 @@ class PageController < BaseController
         page.sha1,
         page.concealed? ? "c" : "x",
         logged_in? ? "a" : "p",
-        starkast? ? "s" : "u",
         flash.keys.any? ? "f" : "n",
       ].join("-")
     end
@@ -120,7 +107,7 @@ class PageController < BaseController
   get '/' do
     @page = Page
       .select(:id, :slug, :title, :visibility, :revision, :updated_on, :compiled_content, :author_id, :sha1)
-      .with_concealed_if(starkast?)
+      .with_concealed_if(logged_in?)
       .eager_graph(:author)
       .order(:id)
       .limit(1)
@@ -165,7 +152,7 @@ class PageController < BaseController
     @page_groups = Page
       .select(:id, :slug, :title, :title_char, :revision, :visibility, :description)
       .order(:title_char, :title)
-      .with_concealed_if(starkast?)
+      .with_concealed_if(logged_in?)
       .to_hash_groups(:title_char)
     cache_for_audience
     haml :index
@@ -175,7 +162,7 @@ class PageController < BaseController
     pages = Page
       .select(:slug, :title, :description)
       .order(:title_char, :title)
-      .with_concealed_if(starkast?)
+      .with_concealed_if(logged_in?)
       .all
     cache_for_audience
     content_type "text/markdown", charset: "utf-8"
@@ -187,7 +174,7 @@ class PageController < BaseController
     @page_groups = Page
       .select(:id, :slug, :title, :revision, :visibility, :comment, :updated_on, :author_id)
       .order(:updated_on).reverse
-      .with_concealed_if(starkast?)
+      .with_concealed_if(logged_in?)
       .eager_graph(:author)
       .add_graph_aliases(date: [:pages, :date, Sequel.lit("DATE(updated_on)")])
       .to_hash_groups(:date)
@@ -201,7 +188,7 @@ class PageController < BaseController
     @q = params[:q]
     @pages = Page
       .select(:id, :slug, :title, :visibility, :description)
-      .with_concealed_if(starkast?)
+      .with_concealed_if(logged_in?)
       .search(params[:q])
       .all
 
@@ -221,7 +208,7 @@ class PageController < BaseController
   get '/search.md' do
     pages = Page
       .select(:slug, :title, :description)
-      .with_concealed_if(starkast?)
+      .with_concealed_if(logged_in?)
       .search(params[:q])
       .all
 
@@ -299,7 +286,7 @@ class PageController < BaseController
     upload = Upload[db_integer(id)]
     halt 404, "Upload not found" unless upload
     halt 404, "Upload not found" unless upload.page.slug.downcase == slug
-    halt 404, "Upload not found" if upload.page.concealed? && !starkast?
+    halt 404, "Upload not found" if upload.page.concealed? && !logged_in?
 
     # uploads to concealed pages should only be cached in a private cache,
     # such as a user's browser, not in shared caches like CDNs
@@ -365,10 +352,9 @@ class PageController < BaseController
   get '/:slug/sha1' do
     halt 401, "Not authorized" unless logged_in?
 
-    page = Page.select(:id, :visibility, :sha1).with_slug(slug).first
+    page = Page.select(:id, :sha1).with_slug(slug).first
     halt 404, "Page not found" unless page
     cache_control :private, no_store: true
-    halt 403, "Forbidden" if page.concealed? && !starkast?
 
     content_type :text
     page.sha1
@@ -394,7 +380,7 @@ class PageController < BaseController
       @page = Page.with_slug(slug).for_update.first
       not_found_page unless @page
       restrict_concealed(@page)
-      BotCredential.issue(page: @page, owner: current_user, name: name, owner_starkast: !!starkast?)
+      BotCredential.issue(page: @page, owner: current_user, name: name, owner_starkast: true)
     end
     @page_title = "Botar för #{@page.title}"
     cache_control :private, no_store: true
@@ -407,7 +393,6 @@ class PageController < BaseController
     restrict_concealed(page)
     credential = page.bot_credentials_dataset.first(id: db_integer(id))
     halt 404, "Bot not found" unless credential
-    halt 403, "Forbidden" unless starkast? || credential.bot.owner_id == current_user.id
 
     credential.revoke!
     redirect "/#{page.slug_for_uri}/bots"

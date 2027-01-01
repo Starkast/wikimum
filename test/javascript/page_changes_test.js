@@ -33,9 +33,9 @@ test('ignores failed requests', async (t) => {
   assert.equal(changes, 0);
 });
 
-test('retries a network failure and stops with a warning on access loss', async (t) => {
+test('retries a network failure and stops with a warning when logged out', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
-  const fetch = mock.fn(async () => ({ ok: false, status: 403 }));
+  const fetch = mock.fn(async () => ({ ok: false, status: 401 }));
   fetch.mock.mockImplementationOnce(async () => { throw new TypeError('offline'); });
   t.mock.method(globalThis, 'fetch', fetch);
   const warnings = [];
@@ -46,6 +46,6 @@ test('retries a network failure and stops with a warning on access loss', async 
     await new Promise(setImmediate);
   }
 
-  assert.deepEqual(warnings, [403]);
+  assert.deepEqual(warnings, [401]);
   assert.equal(fetch.mock.callCount(), 2);
 });

@@ -6,7 +6,7 @@ function watchPageChanges(url, sha1, onChange, interval = 30000) {
     let response;
     try {
       response = await fetch(url, { cache: 'no-store' });
-      if (response.status !== 403 && (!response.ok || (await response.text()) === sha1)) return;
+      if (response.status !== 401 && (!response.ok || (await response.text()) === sha1)) return;
     } catch {
       // Retry transient network failures on the next poll.
       return;
@@ -23,8 +23,8 @@ if (typeof document !== 'undefined') {
   const form = document.getElementById('page-content').form;
   const notice = document.getElementById('page-changed');
   watchPageChanges(`${form.getAttribute('action')}/sha1`, form.elements.sha1.value, status => {
-    if (status === 403) {
-      notice.querySelector('.error').textContent = 'Du har inte längre tillgång till sidan. Kopiera ditt utkast innan du lämnar sidan.';
+    if (status === 401) {
+      notice.querySelector('.error').textContent = 'Du är inte längre inloggad. Kopiera ditt utkast innan du lämnar sidan.';
     }
     notice.hidden = false;
   });
