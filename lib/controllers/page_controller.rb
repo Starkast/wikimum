@@ -85,6 +85,12 @@ class PageController < BaseController
       end
     end
 
+    # With no-store, going back would pair the old draft with the latest sha1
+    def edit_form(view)
+      cache_control :private, :no_cache
+      haml view
+    end
+
     def render_markdown(page)
       content_type "text/markdown", charset: "utf-8"
       PageMarkdown.new(page).to_s
@@ -227,7 +233,7 @@ class PageController < BaseController
     redirect "#{@page.slug_for_uri}"
   rescue Sequel::UniqueConstraintViolation
     flash.now[:error] = %(Sidan existerar redan: <a href="/#{@page.slug}">#{@page.slug}</a>)
-    haml :new
+    edit_form :new
   end
 
   get '/new' do
@@ -237,7 +243,7 @@ class PageController < BaseController
     end
     @page_title = "Skapa ny sida"
     @page = Page.new
-    haml :new
+    edit_form :new
   end
 
   get '/new/:slug' do
@@ -248,7 +254,7 @@ class PageController < BaseController
     @page_title = "Skapa ny sida"
     @page = Page.new(title: slug)
     flash.now[:notice] = "Det finns ingen sida för #{slug}, du får skapa den!"
-    haml :new
+    edit_form :new
   end
 
   post '/link-title' do
@@ -271,7 +277,7 @@ class PageController < BaseController
     @page_title = "Ändrar #{@page.title}"
     restrict_concealed(@page)
     @edit_mode = true
-    haml :edit
+    edit_form :edit
   end
 
   post '/:slug/preview' do
@@ -288,11 +294,11 @@ class PageController < BaseController
     halt 404, "Upload not found" unless upload.page.slug.downcase == slug
     halt 404, "Upload not found" if upload.page.concealed? && !logged_in?
 
-    # uploads to concealed pages should only be cached in a private cache,
-    # such as a user's browser, not in shared caches like CDNs
-    cache_directive = upload.page.concealed? ? :private : :public
-
-    cache_control cache_directive, max_age: 31536000
+    if upload.page.concealed?
+      cache_control :private, no_store: true
+    else
+      cache_control :public, max_age: 31536000
+    end
     content_type upload.media_type
     headers "Content-Security-Policy" => "sandbox"
     attachment upload.filename unless upload.inline?
@@ -492,7 +498,7 @@ class PageController < BaseController
       @page_title = "Ändrar #{@page.title}"
       @edit_mode = true
       flash.now[:error] = %(Sidan har ändrats sedan du började redigera, jämför med <a href="/#{page.slug_for_uri}" target="_blank">senaste versionen</a> och spara igen.)
-      halt 409, haml(:edit)
+      halt 409, edit_form(:edit)
     end
 
     redirect "#{page.slug_for_uri}"
