@@ -40,12 +40,29 @@ test('retries a network failure and stops with a warning when logged out', async
   t.mock.method(globalThis, 'fetch', fetch);
   const warnings = [];
 
-  watchPageChanges('/page/sha1', 'abc', status => warnings.push(status), 1000);
+  watchPageChanges('/page/sha1', 'abc', loggedOut => warnings.push(loggedOut), 1000);
   for (let i = 0; i < 3; i++) {
     t.mock.timers.tick(1000);
     await new Promise(setImmediate);
   }
 
-  assert.deepEqual(warnings, [401]);
+  assert.deepEqual(warnings, [true]);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('only warns about being logged out without a sha1', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const answers = [{ ok: true, status: 200 }, { ok: false, status: 0, type: 'opaqueredirect' }];
+  const fetch = mock.fn(async () => answers.shift());
+  t.mock.method(globalThis, 'fetch', fetch);
+  const warnings = [];
+
+  watchPageChanges('/user', undefined, loggedOut => warnings.push(loggedOut), 1000);
+  for (let i = 0; i < 3; i++) {
+    t.mock.timers.tick(1000);
+    await new Promise(setImmediate);
+  }
+
+  assert.deepEqual(warnings, [true]);
   assert.equal(fetch.mock.callCount(), 2);
 });
