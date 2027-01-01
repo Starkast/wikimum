@@ -145,19 +145,17 @@ class AppApiTest < Minitest::Test
     other&.destroy
   end
 
-  def test_concealing_a_page_permanently_revokes_non_member_access
+  def test_concealed_pages_can_be_read_and_written
     enroll
     @page.update(visibility: Page::CONCEALED)
 
     get "/.api/pages/#{@page.id}"
-    assert_equal 401, last_response.status
-    header "If-Match", %("#{@page.sha1}")
-    write "not allowed"
-    assert_equal 401, last_response.status
+    assert_equal "SEK 1.0", last_response.body
+    header "If-Match", last_response["ETag"]
+    write "SEK 1.1"
 
-    @page.update(visibility: Page::PUBLIC)
-    get "/.api/pages/#{@page.id}"
-    assert_equal 401, last_response.status
+    assert_equal 200, last_response.status
+    assert_equal "SEK 1.1", @page.reload.content
   end
 
   def test_revoked_credential_is_rejected

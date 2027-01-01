@@ -15,14 +15,13 @@ class BotCredential < Sequel::Model
     end
   end
 
-  def self.issue(page:, owner:, name:, owner_starkast: false)
+  def self.issue(page:, owner:, name:)
     db.transaction do
       bot = User.create(login: name, owner: owner)
       token = SecureRandom.hex(32)
       credential = create(
         bot: bot,
         page: page,
-        owner_starkast: owner_starkast,
         enrollment_digest: digest(token),
         enrollment_expires_on: Time.now + ENROLLMENT_TTL,
       )
