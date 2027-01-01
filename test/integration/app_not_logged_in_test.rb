@@ -390,6 +390,7 @@ class AppNotLoggedInTest < Minitest::Test
     env "rack.session", { login: @user.login, user_id: @user.id, starkast: true }
     get "/user"
     assert last_response.ok?
+    assert_includes last_response.body, @user.email
   end
 
   def test_authorize
@@ -550,7 +551,6 @@ class AppNotLoggedInTest < Minitest::Test
     assert_equal 302, last_response.status
     assert_equal "http://#{current_session.default_host}/", last_response["Location"]
     assert_equal user, last_request.session[:login]
-    assert_equal({ id: 123, login: user }, last_request.session[:user_info])
     assert_same true, last_request.session[:starkast]
     assert_equal user, User.first(github_id: 123).login
   ensure

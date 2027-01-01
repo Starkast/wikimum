@@ -62,10 +62,9 @@ class AuthorizeController < BaseController
 
     user = Authorize.create_or_update_user(user_info)
 
-    session[:user_info] = user_info
-    session[:login]     = user_info.fetch(:login)
-    session[:starkast]  = true
-    session[:user_id]   = user.id
+    session[:login]    = user.login
+    session[:starkast] = true
+    session[:user_id]  = user.id
 
     redirect Authorize.deconstruct_redirect_uri(request.url)
   end
