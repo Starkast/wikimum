@@ -21,7 +21,7 @@ class FetchTest < Minitest::Test
     @original_fetcher = App.link_title_fetcher
     App.link_title_fetcher = LinkTitleClient.new(@socket)
     @user = User.create(email: "test@test", login: "test")
-    session = { login: @user.login, user_id: @user.id }
+    session = { login: @user.login, user_id: @user.id, starkast: true }
     env "rack.session", session
     header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(session)
   end

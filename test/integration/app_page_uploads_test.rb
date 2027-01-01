@@ -16,7 +16,7 @@ class AppPageUploadsTest < Minitest::Test
   end
 
   def ensure_logged_in_user(user)
-    session = { login: user.login, user_id: user.id }
+    session = { login: user.login, user_id: user.id, starkast: true }
     env "rack.session", session
     header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(session)
   end

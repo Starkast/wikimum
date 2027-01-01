@@ -33,7 +33,7 @@ class EmptyAppTest < Minitest::Test
   end
 
   def test_root_logged_in
-    env "rack.session", { login: "not used", user_id: rand(100) }
+    env "rack.session", { login: "not used", user_id: rand(100), starkast: true }
     get "/"
     follow_redirect!
     assert last_response.body.include?("Skapa ny sida")

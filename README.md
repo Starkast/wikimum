@@ -49,6 +49,10 @@ The editor checks every 30 seconds whether someone else saved the page and
 warns if so. Saving is rejected if the page changed after the editor was
 opened, the form is shown again with the draft kept.
 
+### Access
+
+Anyone can read, except pages marked as private (`concealed`). Everything else requires logging in with GitHub, which only members of the [Starkast](https://github.com/Starkast) organization can. Membership is checked at login.
+
 ### Bots
 
 Programs can be allowed to read and replace the content of a page, see [Bots](docs/bots.md).

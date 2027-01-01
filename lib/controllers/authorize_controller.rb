@@ -8,6 +8,21 @@ require 'uri'
 class AuthorizeController < BaseController
   GITHUB_OAUTH_AUTHORIZE_URL = %q(https://github.com/login/oauth/authorize).freeze
 
+  helpers do
+    # Clearing the session in memory isn't enough: rack-session would still
+    # write a fresh signed `wikimum_session=<empty>` cookie on the way out,
+    # which keeps tripping `proxy_cache_bypass $cookie_wikimum_session` in
+    # nginx for every subsequent anonymous request (X-Cache-Status: BYPASS)
+    # until the cookie expires a year later. Tell rack-session to skip the
+    # commit and write an explicit deletion cookie instead, so the browser
+    # actually drops it and post-logout requests can HIT the page cache.
+    def drop_session
+      session.clear
+      request.env["rack.session.options"][:drop] = true
+      response.delete_cookie('wikimum_session', path: '/')
+    end
+  end
+
   get '/' do
     halt 400, "No referrer" unless request.referrer
 
@@ -40,28 +55,23 @@ class AuthorizeController < BaseController
     end
 
     user_info, starkast = App.login_client.identify(session_code)
-    user                = Authorize.create_or_update_user(user_info)
+    unless starkast
+      drop_session
+      halt 403, "Only members of Starkast can log in"
+    end
+
+    user = Authorize.create_or_update_user(user_info)
 
     session[:user_info] = user_info
     session[:login]     = user_info.fetch(:login)
-    session[:starkast]  = starkast
+    session[:starkast]  = true
     session[:user_id]   = user.id
 
     redirect Authorize.deconstruct_redirect_uri(request.url)
   end
 
   get '/reset' do
-    session.clear
-
-    # Clearing the session in memory isn't enough: rack-session would still
-    # write a fresh signed `wikimum_session=<empty>` cookie on the way out,
-    # which keeps tripping `proxy_cache_bypass $cookie_wikimum_session` in
-    # nginx for every subsequent anonymous request (X-Cache-Status: BYPASS)
-    # until the cookie expires a year later. Tell rack-session to skip the
-    # commit and write an explicit deletion cookie instead, so the browser
-    # actually drops it and post-logout requests can HIT the page cache.
-    request.env["rack.session.options"][:drop] = true
-    response.delete_cookie('wikimum_session', path: '/')
+    drop_session
 
     redirect safe_back
   end

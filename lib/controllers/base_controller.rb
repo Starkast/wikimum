@@ -77,8 +77,9 @@ class BaseController < Sinatra::Base
   end
 
   helpers do
+    # Sessions from when others could log in too are still around
     def logged_in?
-      session[:login]
+      session[:login] && session[:starkast]
     end
 
     def current_user

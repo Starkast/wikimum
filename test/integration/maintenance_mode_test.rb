@@ -27,7 +27,7 @@ class MaintenanceModeTest < Minitest::Test
 
   def test_root_logged_in
     assert_maintenance_mode do
-      env "rack.session", { login: "not used", user_id: rand(100) }
+      env "rack.session", { login: "not used", user_id: rand(100), starkast: true }
       get "/"
     end
   end
