@@ -29,7 +29,8 @@ end
 use Rack::Session::Cookie,
   key: 'wikimum_session',
   same_site: :lax,
-  secret: ENV.fetch('SESSION_SECRET'),
+  secure: App.redirect_to_https?,
+  secrets: ENV.fetch('SESSION_SECRET'),
   expire_after: 60 * 60 * 24 * 365
 
 use Rack::Static, {
