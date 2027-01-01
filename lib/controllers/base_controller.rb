@@ -72,7 +72,11 @@ class BaseController < Sinatra::Base
   after do
     session_options = request.env["rack.session.options"]
     next unless session_options
-    next if session_has_real_data?
+
+    if session_has_real_data?
+      cache_control :private, no_store: true unless response["Cache-Control"]
+      next
+    end
 
     if @session_had_real_data_on_entry
       # rack-session would still write a fresh signed `wikimum_session=<empty>`

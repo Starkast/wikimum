@@ -303,7 +303,7 @@ class AppPageUploadsTest < Minitest::Test
 
     assert_equal 200, last_response.status
     assert_equal "Secret content", last_response.body
-    assert_includes last_response.headers["cache-control"], "private"
+    assert_equal "private, no-store", last_response["Cache-Control"]
   ensure
     upload&.destroy
     concealed_page&.destroy

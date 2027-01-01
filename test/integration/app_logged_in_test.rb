@@ -139,6 +139,28 @@ class AppLoggedInTest < Minitest::Test
     assert_includes cc, "no-store"
   end
 
+  def test_logged_in_responses_are_not_stored
+    path = "/#{CGI.escape(@page.slug)}"
+    ["/user", "/search?q=no-such-page", "/search.md?q=x", "#{path}/bots", "#{path}/uploads", "#{path}/sha1"].each do |url|
+      get url
+      assert_equal 200, last_response.status, url
+      assert_equal "private, no-store", last_response["Cache-Control"], url
+    end
+  end
+
+  def test_going_back_to_a_draft_does_not_fetch_the_form_again
+    path = "/#{CGI.escape(@page.slug)}"
+    ["#{path}/edit", "/new", "/new/foo"].each do |url|
+      get url
+      assert_equal 200, last_response.status, url
+      assert_equal "private, no-cache", last_response["Cache-Control"], url
+    end
+
+    post path, title: @page.title, content: "draft", sha1: "old"
+    assert_equal 409, last_response.status
+    assert_equal "private, no-cache", last_response["Cache-Control"]
+  end
+
   def test_create_page
     title = "Foo Bar Åäö"
     post "/new", title:, content: "foo bar baz"
