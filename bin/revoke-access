@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Ends a user's sessions and revokes their bots, or lists all active bots when
+# no user is given. See docs/access.md.
+
+require "bundler/setup"
+
+require_relative "../config/app"
+
+def describe(credential)
+  # inspect, as names can have control characters
+  "#{credential.bot.login.inspect} (via #{credential.bot.owner.login}) on /#{credential.page.slug}"
+end
+
+abort "Usage: bin/revoke-access [GitHub login or id:<GitHub id>]" if ARGV.size > 1
+
+if ARGV.empty?
+  credentials = BotCredential.active.eager(:page, bot: :owner).order(:id).all
+  puts "There are no active bots" if credentials.empty?
+  credentials.each do |credential|
+    puts "#{describe(credential)}, #{credential.last_used_on&.strftime("last used %Y-%m-%d") || "never used"}"
+  end
+  exit
+end
+
+name = ARGV.first
+github_id = name[/\Aid:(\d+)\z/, 1]
+users = (github_id ? User.where(github_id: github_id.to_i) : User.with_github_login(name)).order(:github_id).all
+abort "Nobody has logged in as #{name}, they may have had another name then, see docs/access.md" if users.empty?
+
+if users.size > 1
+  matches = users.map { |user| "id:#{user.github_id}, last logged in #{user.last_login&.strftime("%Y-%m-%d") || "never"}" }
+  abort ["Several users have logged in as #{name}, use one of these instead:", *matches].join("\n")
+end
+
+user = users.first
+revoked = user.revoke_access
+puts "Ended the sessions of #{user.login}"
+revoked.each { |credential| puts "Revoked #{describe(credential)}" }
+puts "They can log in again for as long as GitHub says they're a member of Starkast"
