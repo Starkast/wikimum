@@ -51,7 +51,7 @@ opened, the form is shown again with the draft kept.
 
 ### Access
 
-Anyone can read, except pages marked as private (`concealed`). Everything else requires logging in with GitHub, which only members of the [Starkast](https://github.com/Starkast) organization can. Membership is checked at login, which lasts for 30 days. Logging out ends all of the user's sessions, on other devices too.
+Anyone can read, except pages marked as private (`concealed`). Everything else requires logging in with GitHub, which only members of the [Starkast](https://github.com/Starkast) organization can. Membership is checked at login, which lasts for 30 days. Logging out ends all of the user's sessions, on other devices too. See [Access](docs/access.md) for what to do when someone leaves.
 
 ### Bots
 
@@ -126,7 +126,7 @@ full commit SHAs with the release tag in a comment.
 
 ### Production
 
-When CI passes on `main`, the commit is deployed to the OpenBSD VM on Biff (`deploy-biff.yml`), which serves https://starkast.wiki/. The workflow connects to Biff over WireGuard and deploys over SSH, with the keys and settings in the `biff` environment, see [Starkast/ansible](https://github.com/Starkast/ansible). Run `Deploy to Biff` by hand to deploy another commit, e.g. to roll back. Undo any newer migrations first, with `db:migrate[N]` in the current release, or the deploy stops.
+When CI passes on `main`, the commit is deployed to the OpenBSD VM on Biff (`deploy-biff.yml`), which serves https://starkast.wiki/. The workflow connects to Biff over WireGuard and deploys over SSH, with the keys and settings in the `biff` environment, see [Starkast/ansible](https://github.com/Starkast/ansible). Run `Deploy to Biff` by hand to deploy another commit, e.g. to roll back. Undo any newer migrations first, with `bundle exec rake 'db:migrate[N]'` in the current release, or the deploy stops. See [Access](docs/access.md#running-it-in-production) for how to run commands there.
 
 ### Processes
 

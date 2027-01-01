@@ -18,8 +18,8 @@ read, and are rejected with `412` if the page changed in between:
       "https://wiki/.api/pages/42?comment=Updated%20rates"
 
 Edits are attributed to the bot and its owner. Any Starkast member can revoke
-it. A bot keeps working when its owner leaves Starkast, so revoke theirs
-manually.
+it. A bot keeps working when its owner leaves Starkast, until someone
+[revokes it](access.md#when-someone-leaves).
 
 [`contrib/wikimum-bot`](../contrib/wikimum-bot) wraps this and redoes an edit
 when the page changed in between:
