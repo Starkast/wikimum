@@ -375,13 +375,11 @@ class PageController < BaseController
     name = params[:name].to_s.strip
     halt 400, "Missing name" if name.empty?
 
-    # Serialize grants with changes to page visibility.
-    @credential, @enrollment_token = Page.db.transaction do
-      @page = Page.with_slug(slug).for_update.first
-      not_found_page unless @page
-      restrict_concealed(@page)
-      BotCredential.issue(page: @page, owner: current_user, name: name, owner_starkast: true)
-    end
+    @page = Page.with_slug(slug).first
+    not_found_page unless @page
+    restrict_concealed(@page)
+
+    @credential, @enrollment_token = BotCredential.issue(page: @page, owner: current_user, name: name)
     @page_title = "Botar för #{@page.title}"
     cache_control :private, no_store: true
     haml :bots

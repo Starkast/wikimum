@@ -17,10 +17,9 @@ read, and are rejected with `412` if the page changed in between:
       -H "Content-Type: text/markdown" --data-binary @page.md \
       "https://wiki/.api/pages/42?comment=Updated%20rates"
 
-Edits are attributed to the bot and its owner. Any
-Starkast member can revoke it. Making a page private revokes grants issued
-to non-members, including pending enrollments. Membership is recorded at
-creation, so revoke a member's bots manually if they leave Starkast.
+Edits are attributed to the bot and its owner. Any Starkast member can revoke
+it. A bot keeps working when its owner leaves Starkast, so revoke theirs
+manually.
 
 [`contrib/wikimum-bot`](../contrib/wikimum-bot) wraps this and redoes an edit
 when the page changed in between:

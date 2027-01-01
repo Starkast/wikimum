@@ -61,18 +61,6 @@ class AppBotsTest < Minitest::Test
     assert_equal 200, last_response.status
   end
 
-  def test_concealing_revokes_pending_non_member_grants_only
-    pending, token = BotCredential.issue(page: @page, owner: @owner, name: "rates")
-    login(@other)
-    member = create_bot("member")
-
-    @page.update(visibility: Page::CONCEALED)
-
-    refute_nil pending.reload.revoked_on
-    assert_nil BotCredential.enroll(token)
-    assert_nil member.reload.revoked_on
-  end
-
   def test_members_can_revoke_another_owners_bot
     login(@owner)
     credential = create_bot
