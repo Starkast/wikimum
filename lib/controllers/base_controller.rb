@@ -86,10 +86,6 @@ class BaseController < Sinatra::Base
       User[session.fetch(:user_id)]
     end
 
-    def starkast?
-      session[:starkast]
-    end
-
     def csrf_token
       Rack::Protection::AuthenticityToken.token(session)
     end

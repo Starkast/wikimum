@@ -177,8 +177,8 @@ class AppLoggedInTest < Minitest::Test
   def test_page_etag_encodes_logged_in_audience
     get "/#{CGI.escape(@page.slug)}"
     assert last_response.ok?
-    assert_match(/-a-s\b/, last_response.headers["ETag"].to_s,
-      "logged-in ETag should end with -a-s, got #{last_response.headers["ETag"].inspect}")
+    assert_match(/-a-n\b/, last_response.headers["ETag"].to_s,
+      "logged-in ETag should end with -a-n, got #{last_response.headers["ETag"].inspect}")
   end
 
   def test_page_edit_no_payload
