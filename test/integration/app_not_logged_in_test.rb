@@ -34,7 +34,7 @@ class AppNotLoggedInTest < Minitest::Test
     # reference it as `$cookie_wikimum_session` for cache-bypass rules.
     # Populate the session so the cookie actually gets written — anonymous
     # GETs skip Set-Cookie now (see test_anonymous_get_does_not_set_a_session_cookie).
-    env "rack.session", { login: @user.login, user_id: @user.id }
+    env "rack.session", { login: @user.login, user_id: @user.id, starkast: true }
     get "/"
     cookie = last_response.headers["Set-Cookie"].to_s
     assert_match(/^wikimum_session=/, cookie,
@@ -387,7 +387,7 @@ class AppNotLoggedInTest < Minitest::Test
   end
 
   def test_user_logged_in
-    env "rack.session", { login: @user.login, user_id: @user.id }
+    env "rack.session", { login: @user.login, user_id: @user.id, starkast: true }
     get "/user"
     assert last_response.ok?
   end
@@ -505,9 +505,9 @@ class AppNotLoggedInTest < Minitest::Test
     end
   end
 
-  def test_authorize_callback
+  # Goes through the whole login as a GitHub user with the ID 123
+  def authorize_as(user, member:)
     access_token = "fake_access_token"
-    user = "fake_user"
     code = "fake_code"
     client_id = "fake_github_client_id"
     client_secret = "fake_github_secret"
@@ -536,19 +536,50 @@ class AppNotLoggedInTest < Minitest::Test
 
       stub_request(:get, "https://api.github.com/orgs/starkast/members/#{user}")
         .with(headers: github_api_headers)
-        .to_return(status: 204)
+        .to_return(status: member ? 204 : 302)
 
       with_login_server { get "/authorize/callback?code=#{code}&state=#{state}" }
-
-      assert_equal 302, last_response.status
-      assert_equal "http://#{current_session.default_host}/", last_response["Location"]
-      assert_equal user, last_request.session[:login]
-      assert_equal({ id: 123, login: user }, last_request.session[:user_info])
-      assert_same true, last_request.session[:starkast]
-      assert_equal user, User.first(github_id: 123).login
     end
+  end
+
+  def test_authorize_callback
+    user = "fake_user"
+
+    authorize_as(user, member: true)
+
+    assert_equal 302, last_response.status
+    assert_equal "http://#{current_session.default_host}/", last_response["Location"]
+    assert_equal user, last_request.session[:login]
+    assert_equal({ id: 123, login: user }, last_request.session[:user_info])
+    assert_same true, last_request.session[:starkast]
+    assert_equal user, User.first(github_id: 123).login
   ensure
     User.where(github_id: 123).delete
+  end
+
+  def test_only_members_can_log_in
+    authorize_as("stranger", member: false)
+
+    assert_equal 403, last_response.status
+    assert_nil User.first(github_id: 123)
+    assert_match(/^wikimum_session=;/, last_response["Set-Cookie"].to_s,
+      "a session cookie that's left behind keeps the visitor out of nginx's page cache")
+
+    get "/"
+    assert_includes last_response.body, "Authorize (GitHub)"
+  end
+
+  def test_refused_changes_only_redirect_back_to_our_own_pages
+    {
+      "http://#{current_session.default_host}/list" => "/list",
+      "https://github.com/Starkast/wikimum/issues/6" => "/",
+    }.each do |referrer, path|
+      header "Referer", referrer
+      post "/new", title: "x"
+
+      assert_equal 302, last_response.status
+      assert_equal path, URI(last_response["Location"]).path, referrer
+    end
   end
 
   def test_nobody_is_logged_in_when_github_refuses

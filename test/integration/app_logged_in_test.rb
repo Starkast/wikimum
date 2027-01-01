@@ -14,7 +14,7 @@ class AppLoggedInTest < Minitest::Test
   end
 
   def ensure_logged_in_user(user)
-    session = { login: user.login, user_id: user.id }
+    session = { login: user.login, user_id: user.id, starkast: true }
     env "rack.session", session
     header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(session)
   end
@@ -177,9 +177,8 @@ class AppLoggedInTest < Minitest::Test
   def test_page_etag_encodes_logged_in_audience
     get "/#{CGI.escape(@page.slug)}"
     assert last_response.ok?
-    # Encoded suffix: -<a|p>-<s|u> = authed, not starkast
-    assert_match(/-a-u\b/, last_response.headers["ETag"].to_s,
-      "logged-in ETag should end with -a-u, got #{last_response.headers["ETag"].inspect}")
+    assert_match(/-a-s\b/, last_response.headers["ETag"].to_s,
+      "logged-in ETag should end with -a-s, got #{last_response.headers["ETag"].inspect}")
   end
 
   def test_page_edit_no_payload

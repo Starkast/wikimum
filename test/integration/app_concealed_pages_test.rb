@@ -26,15 +26,7 @@ class AppConcealedPagesTest < Minitest::Test
   end
 
   def login_as_starkast
-    login_with(starkast: true)
-  end
-
-  def login_as_user
-    login_with(starkast: false)
-  end
-
-  def login_with(starkast:)
-    session = { login: @user.login, user_id: @user.id, starkast: }
+    session = { login: @user.login, user_id: @user.id, starkast: true }
     env "rack.session", session
     header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(session)
   end
@@ -70,23 +62,6 @@ class AppConcealedPagesTest < Minitest::Test
     assert_equal "/#{@page.slug_for_uri}", URI(last_response["Location"]).path
   end
 
-  def test_poll_denies_access_without_redirecting_to_the_editor
-    login_as_user
-    header "Referer", "http://#{current_session.default_host}/#{@page.slug_for_uri}/edit"
-
-    get "/#{@page.slug_for_uri}/sha1"
-
-    assert_equal 403, last_response.status
-    assert_nil last_response["Location"]
-    refute_includes last_response.body, @page.sha1
-    assert_includes last_response.headers["Cache-Control"], "no-store"
-
-    login_as_starkast
-    get "/#{@page.slug_for_uri}/sha1"
-    assert_equal 200, last_response.status
-    assert_equal @page.sha1, last_response.body
-  end
-
   def test_concealed_front_page_falls_back_to_the_first_visible_page
     visible = Page.create(title: "Visible", author: @user)
 
@@ -94,10 +69,6 @@ class AppConcealedPagesTest < Minitest::Test
     assert_equal 200, last_response.status
     refute_includes last_response.body, @page_title
     assert_includes last_response.body, "Visible"
-
-    login_as_user
-    get "/"
-    refute_includes last_response.body, @page_title
 
     login_as_starkast
     get "/"
@@ -111,39 +82,6 @@ class AppConcealedPagesTest < Minitest::Test
 
     assert_equal 200, last_response.status
     refute_includes last_response.body, @page_title
-  end
-
-  def test_concealed_logged_in_as_user
-    front_page = Page.create(title: "Visible", author: @user)
-    login_as_user
-    get "/#{@page.slug_for_uri}"
-    follow_redirect!
-    assert last_response.body.include?("Not authorized")
-    assert last_response.ok?
-  ensure
-    front_page&.destroy
-  end
-
-  def test_concealed_does_not_redirect_to_external_referrer
-    login_as_user
-    header "Referer", "https://github.com/Starkast/wikimum/issues/6"
-
-    get "/#{@page.slug_for_uri}"
-
-    assert_equal 302, last_response.status
-    assert_equal "/", URI(last_response["Location"]).path,
-      "an off-site referrer must not be followed back; fall back to the front page"
-  end
-
-  def test_concealed_redirects_back_to_same_host_referrer
-    login_as_user
-    header "Referer", "http://#{current_session.default_host}/list"
-
-    get "/#{@page.slug_for_uri}"
-
-    assert_equal 302, last_response.status
-    assert_equal "/list", URI(last_response["Location"]).path,
-      "a same-host referrer is ours, so redirect back is honoured"
   end
 
   def test_concealed_logged_in_as_starkast
@@ -197,20 +135,6 @@ class AppConcealedPagesTest < Minitest::Test
     assert_equal 302, last_response.status
     assert_equal "concealed", public_page.reload.visibility,
       "choosing Privat should conceal the page"
-  ensure
-    public_page&.revisions&.each(&:destroy)
-    public_page&.destroy
-  end
-
-  def test_non_starkast_cannot_conceal_via_edit
-    public_page = Page.create(title: "Public ÅÄÖ", author: @user)
-    login_as_user
-
-    post "/#{public_page.slug_for_uri}", title: public_page.title, sha1: public_page.sha1, visibility: "concealed"
-
-    assert_equal 302, last_response.status
-    refute_predicate public_page.reload, :concealed?,
-      "a non-starkast user must not be able to conceal a page"
   ensure
     public_page&.revisions&.each(&:destroy)
     public_page&.destroy

@@ -15,7 +15,7 @@ class AppCsrfTest < Minitest::Test
   def setup
     @user = User.create(email: "test@test", login: "test")
     @page = Page.create(title: "CSRF Page", author: @user)
-    @session = { login: @user.login, user_id: @user.id }
+    @session = { login: @user.login, user_id: @user.id, starkast: true }
   end
 
   def teardown
@@ -65,7 +65,7 @@ class AppCsrfTest < Minitest::Test
   end
 
   def test_rendered_form_token_round_trips
-    env "rack.session", { login: @user.login, user_id: @user.id }
+    env "rack.session", { login: @user.login, user_id: @user.id, starkast: true }
 
     get "/#{CGI.escape(@page.slug)}/edit"
     assert_equal 200, last_response.status
