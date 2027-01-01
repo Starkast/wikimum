@@ -24,7 +24,7 @@ test('editor switches between a live preview and safe, accurate draft changes', 
   const title = `Editor review ${Date.now()}`;
   await page.type('#title', title);
   await page.type('#page-content', 'First line\n\nOriginal paragraph.\n\nLast line');
-  await Promise.all([page.waitForNavigation(), page.click('form button')]);
+  await Promise.all([page.waitForNavigation(), page.click('#content form button')]);
   const savedUrl = page.url();
   await page.goto(`${savedUrl}/edit`);
   assert.equal(await page.$eval('#preview', el => el.hidden), false);
@@ -84,7 +84,7 @@ test('editor switches between a live preview and safe, accurate draft changes', 
   });
   await page.waitForFunction(() => document.getElementById('diff-summary').textContent === 'Inga ändringar ännu.');
   await page.type('#page-content', '\nSaved addition.');
-  await Promise.all([page.waitForNavigation(), page.click('form button')]);
+  await Promise.all([page.waitForNavigation(), page.click('#content form button')]);
   assert.match(await page.$eval('#content', el => el.textContent), /Saved addition/);
   await page.goto(`${savedUrl}/edit`);
   assert.equal(await page.$eval('#preview', el => el.hidden), false);
@@ -94,10 +94,10 @@ test('editor switches between a live preview and safe, accurate draft changes', 
   const other = await browser.newPage();
   await other.goto(`${savedUrl}/edit`);
   await other.$eval('#page-content', el => { el.value = 'Latest "saved" & <text>'; });
-  await Promise.all([other.waitForNavigation(), other.click('form button')]);
+  await Promise.all([other.waitForNavigation(), other.click('#content form button')]);
   await other.close();
   await page.$eval('#page-content', el => { el.value = '**Draft**'; });
-  const [conflict] = await Promise.all([page.waitForNavigation(), page.click('form button')]);
+  const [conflict] = await Promise.all([page.waitForNavigation(), page.click('#content form button')]);
   assert.equal(conflict.status(), 409);
   assert.equal(await page.$eval('#preview strong', el => el.textContent), 'Draft');
   await page.click('#diff-tab');

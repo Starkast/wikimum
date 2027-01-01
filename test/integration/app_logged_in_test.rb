@@ -104,13 +104,13 @@ class AppLoggedInTest < Minitest::Test
   end
 
   def test_logout_deletes_the_session_cookie
-    # GET /authorize/reset must send a *deletion* Set-Cookie (empty value +
+    # POST /authorize/reset must send a *deletion* Set-Cookie (empty value +
     # past expiry), not just a fresh signed empty session. Otherwise the
     # browser keeps a non-empty wikimum_session value, which keeps tripping
     # nginx's `proxy_cache_bypass $cookie_wikimum_session` on every
     # subsequent anonymous request for up to a year (X-Cache-Status: BYPASS
     # instead of HIT).
-    get "/authorize/reset"
+    post "/authorize/reset"
 
     assert_equal 302, last_response.status
     set_cookie = last_response.headers["Set-Cookie"].to_s
@@ -118,6 +118,18 @@ class AppLoggedInTest < Minitest::Test
       "logout cookie should be the deletion form (empty value), got: #{set_cookie.inspect}")
     assert_match(/expires=Thu, 01 Jan 1970/i, set_cookie,
       "logout cookie should expire in the past so the browser drops it, got: #{set_cookie.inspect}")
+  end
+
+  def test_other_sites_cannot_log_anyone_out
+    header "X-CSRF-Token", nil
+
+    post "/authorize/reset"
+    assert_equal 403, last_response.status
+    get "/authorize/reset"
+    assert_equal 404, last_response.status
+
+    get "/user"
+    assert_equal 200, last_response.status
   end
 
   def test_logged_in_page_view_sends_private_no_store_cache_control
