@@ -28,6 +28,11 @@ class AuthorizedUser
 
   def starkast?
     response = @http.get("#{GITHUB_API_BASE}/orgs/starkast/members/#{login}")
+    response.raise_for_status
     response.status == 204
+  rescue HTTPX::HTTPError => e
+    raise unless e.status == 404
+
+    false
   end
 end
