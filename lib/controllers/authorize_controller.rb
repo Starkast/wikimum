@@ -9,17 +9,11 @@ class AuthorizeController < BaseController
   GITHUB_OAUTH_AUTHORIZE_URL = %q(https://github.com/login/oauth/authorize).freeze
 
   helpers do
-    # Clearing the session in memory isn't enough: rack-session would still
-    # write a fresh signed `wikimum_session=<empty>` cookie on the way out,
-    # which keeps tripping `proxy_cache_bypass $cookie_wikimum_session` in
-    # nginx for every subsequent anonymous request (X-Cache-Status: BYPASS)
-    # until the cookie expires a year later. Tell rack-session to skip the
-    # commit and write an explicit deletion cookie instead, so the browser
-    # actually drops it and post-logout requests can HIT the page cache.
-    def drop_session
+    def log_in(user)
       session.clear
-      request.env["rack.session.options"][:drop] = true
-      response.delete_cookie('wikimum_session', path: '/')
+      session[:login]            = user.login # for ErrorLog
+      session[:user_id]          = user.id
+      session[:authenticated_at] = Time.now
     end
   end
 
@@ -56,21 +50,22 @@ class AuthorizeController < BaseController
 
     user_info, starkast = App.login_client.identify(session_code)
     unless starkast
-      drop_session
+      # They could have been a member until now
+      User.first(github_id: user_info.fetch(:id))&.end_sessions
+      session.clear
       halt 403, "Only members of Starkast can log in"
     end
 
     user = Authorize.create_or_update_user(user_info)
 
-    session[:login]    = user.login
-    session[:starkast] = true
-    session[:user_id]  = user.id
+    log_in(user)
 
     redirect Authorize.deconstruct_redirect_uri(request.url)
   end
 
   post '/reset' do
-    drop_session
+    current_user.end_sessions
+    session.clear
 
     redirect safe_back
   end
@@ -82,9 +77,7 @@ class AuthorizeController < BaseController
     login     = ENV.fetch("USER", "user_created_in_dev")
     user      = Authorize.create_or_update_user({ id: github_id, login: })
 
-    session[:login]    = login
-    session[:user_id]  = user.id
-    session[:starkast] = true
+    log_in(user)
 
     redirect "/"
   end

@@ -28,7 +28,8 @@ class AppErrorsTest < Minitest::Test
 
   def test_errors_are_logged_once
     App.login_client = Object.new.tap { |client| def client.identify(_code) = raise(LoginClient::Error, "Can't ask GitHub") }
-    env "rack.session", { state: "ours", login: "octocat" }
+    user = User.create(login: "octocat")
+    env "rack.session", session_for(user).merge(state: "ours")
 
     get "/authorize/callback?code=secret&state=ours"
 
@@ -37,6 +38,8 @@ class AppErrorsTest < Minitest::Test
     assert_equal 1, @output.string.lines.size
     refute_includes @output.string, "secret"
     assert_empty last_request.env["rack.errors"].string
+  ensure
+    user&.destroy
   end
 
   def test_what_visitors_get_wrong_is_not_logged

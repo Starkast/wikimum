@@ -31,7 +31,7 @@ use Rack::Session::Cookie,
   same_site: :lax,
   secure: App.redirect_to_https?,
   secrets: ENV.fetch('SESSION_SECRET'),
-  expire_after: 60 * 60 * 24 * 365
+  expire_after: User::SESSION_LIFETIME
 
 use Rack::Static, {
   root: "public",

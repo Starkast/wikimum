@@ -24,6 +24,14 @@ TestDatabase.migrate
 DYNAMIC_APP = ->() { Rack::Builder.parse_file("config.ru") }
 STATIC_APP  = DYNAMIC_APP.call
 
+module SessionHelper
+  def session_for(user, authenticated_at: Time.now)
+    { login: user.login, user_id: user.id, authenticated_at: }
+  end
+end
+
+Minitest::Test.include SessionHelper
+
 # Silence logging during tests
 App.log = LogfmtLogger.new(File::NULL)
 

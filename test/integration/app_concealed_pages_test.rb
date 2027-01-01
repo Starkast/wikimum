@@ -26,7 +26,7 @@ class AppConcealedPagesTest < Minitest::Test
   end
 
   def login_as_starkast
-    session = { login: @user.login, user_id: @user.id, starkast: true }
+    session = session_for(@user)
     env "rack.session", session
     header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(session)
   end
