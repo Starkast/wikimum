@@ -10,12 +10,8 @@ GEM
     base64 (0.3.0)
     bigdecimal (4.1.4)
     climate_control (1.2.0)
-    commonmarker (2.10.1)
+    commonmarker (3.1.0)
       rb_sys (~> 0.9)
-    commonmarker (2.10.1-aarch64-linux)
-    commonmarker (2.10.1-arm64-darwin)
-    commonmarker (2.10.1-x86_64-darwin)
-    commonmarker (2.10.1-x86_64-linux)
     console (1.38.0)
       fiber-annotation
       fiber-local (~> 1.1)
@@ -164,7 +160,7 @@ PLATFORMS
 DEPENDENCIES
   addressable
   climate_control
-  commonmarker (~> 2.10)
+  commonmarker (~> 3.1)
   haml
   html-pipeline
   httpx
@@ -197,11 +193,7 @@ CHECKSUMS
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
   bigdecimal (4.1.4) sha256=786b23cdc1f7d300c68400d618781cf8c812a5eceb657e7792774569a8cae593
   climate_control (1.2.0) sha256=36b21896193fa8c8536fa1cd843a07cf8ddbd03aaba43665e26c53ec1bd70aa5
-  commonmarker (2.10.1) sha256=924a972223dab8701cd01ed66bb5fda208ad17a4a566c0b7cdc4a78772e9f845
-  commonmarker (2.10.1-aarch64-linux) sha256=3ab9e7027d2350364bdc541680cc28e21011b2950abf7d08ac29093fa691bdc3
-  commonmarker (2.10.1-arm64-darwin) sha256=f8d9842699c0b2e52d5447ed9cc426bd2803ddaa0460b0a1e1cab9371926c012
-  commonmarker (2.10.1-x86_64-darwin) sha256=22ac1e26059ebf970d6029c9810d5062869b3742c1e827088f38bdb34b75812e
-  commonmarker (2.10.1-x86_64-linux) sha256=4b2c4b9084baca131146c92dde02bcb40ef3d2768a6772648c1970bb51842734
+  commonmarker (3.1.0) sha256=6e76a6fc3b7a35a1a86dba906cea41eacd9a3b9e556072e4bf72eb1e369f1a96
   console (1.38.0) sha256=35b82f59130e95e9be6b832d9e539c8b3988fc192e4a8e9a86ab4922f44ad5de
   crack (1.0.1) sha256=ff4a10390cd31d66440b7524eb1841874db86201d5b70032028553130b6d4c7e
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
